@@ -1,0 +1,42 @@
+/* Admin redaktoru üslubları (yalnız admin rejimində yüklənir) */
+body.ed-on{padding-bottom:70px;-webkit-user-select:text;user-select:text}
+body.ed-on [data-ek],body.ed-on [data-ei],body.ed-on #slideTitle,body.ed-on #slideText,body.ed-on .card b,body.ed-on .card small{cursor:text;touch-action:manipulation}
+body.ed-on [data-ek]:hover,body.ed-on #slideTitle:hover,body.ed-on #slideText:hover,body.ed-on .card b:hover,body.ed-on .card small:hover{outline:2px dashed #00D3FB;outline-offset:3px;border-radius:4px}
+body.ed-on [data-ei]:hover{outline:2px dashed #00D3FB;outline-offset:-2px;cursor:pointer}
+body.ed-on .card .ct{cursor:pointer}
+.ed-editing{outline:2px solid #83FD80!important;outline-offset:4px;background:#83FD8022;border-radius:4px;cursor:text;-webkit-user-select:text;user-select:text;min-width:20px}
+.ed-mini{display:none;position:absolute;z-index:9000;gap:4px;background:#0A1A3A;padding:5px;border-radius:10px;box-shadow:0 10px 30px #0006}
+.ed-mini button{font:inherit;font-size:13px;font-weight:600;color:#fff;background:#ffffff1a;border:0;border-radius:7px;padding:7px 11px;cursor:pointer}
+.ed-mini button[data-a=ok]{background:#83FD80;color:#0A1A3A}.ed-mini button:hover{filter:brightness(1.2)}
+.ed-tb{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:8000;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw;background:#0A1A3A;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:8px 10px;box-shadow:0 14px 40px #0008;font-size:13.5px}
+.ed-tb b{letter-spacing:.04em}.ed-dot{width:9px;height:9px;border-radius:50%;background:#83FD80;box-shadow:0 0 0 4px #83FD8033}
+.ed-hint{opacity:.8;font-size:12.5px}
+.ed-tb button,.ed-tb a{font:inherit;font-weight:600;font-size:13px;color:#fff;background:#ffffff1c;border:0;border-radius:9px;padding:8px 13px;cursor:pointer;text-decoration:none}
+.ed-tb a{background:#83FD80;color:#0A1A3A}.ed-tb button:hover{background:#ffffff33}
+@media(max-width:560px){.ed-hint{flex-basis:100%;text-align:center}.ed-tb{bottom:8px}}
+.ed-li{position:relative}
+.ed-ctl{position:absolute;top:8px;left:8px;z-index:6;display:flex;gap:4px}
+.ed-ctl button{width:30px;height:30px;border:0;border-radius:8px;background:#0A1A3Aee;color:#fff;font-size:13px;cursor:pointer;line-height:1}
+.ed-ctl button[data-act=del]{background:#c62828}.ed-ctl button:hover{filter:brightness(1.25)}
+.cards li.ed-add{grid-column:span 4;display:flex}
+.ed-add button{width:100%;min-height:150px;border:2px dashed #0042AC;border-radius:14px;background:#EAF2FF;color:#0042AC;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.ed-add button:hover{background:#dbe8ff}
+@media(max-width:1100px){.cards li.ed-add{grid-column:auto}}
+.ed-icons{position:absolute;z-index:9000;width:272px;background:#fff;color:#0A1A3A;border-radius:12px;padding:10px;box-shadow:0 14px 40px #0005}
+.ed-icons p{font-weight:700;font-size:13px;margin:0 0 8px}.ed-icons div{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.ed-icons button{aspect-ratio:1;border:1px solid #D9E3F5;border-radius:8px;background:#F4F7FC;color:#0042AC;display:grid;place-items:center;cursor:pointer}
+.ed-icons button:hover{background:#0042AC;color:#fff}.ed-icons svg{width:20px;height:20px}
+/* Məlumat pəncərəsi redaktə formu */
+.pe{display:grid;gap:12px}.pe label{display:grid;gap:5px;font-weight:600;font-size:13.5px}
+.pe input,.pe textarea,.pe select{font:inherit;font-weight:400;padding:10px 12px;border:1.5px solid #c9d8f3;border-radius:8px;width:100%;color:#0A1A3A;background:#fff}
+.pe textarea{resize:vertical}
+.pe-hd{font-weight:700;margin-top:4px}.pe-hd small{font-weight:400;color:#6a7aa0}
+#pe_blocks{display:grid;gap:10px}
+.pe-b{position:relative;display:grid;gap:6px;padding:10px 40px 10px 10px;border:1px solid #D9E3F5;border-radius:10px;background:#F8FAFE}
+.pe-x{position:absolute;top:8px;right:8px;width:26px;height:26px;border:0;border-radius:7px;background:#fde6e6;color:#c62828;cursor:pointer}
+.pe-chips{display:flex;gap:6px;flex-wrap:wrap}
+.pe-chips button{font:inherit;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:20px;border:1px solid #0042AC55;background:#fff;color:#0042AC;cursor:pointer}
+.pe-chips button:hover{background:#EAF2FF}
+.pe-act{display:flex;justify-content:space-between;gap:10px;padding-top:6px}
+.pe-act button{font:inherit;font-weight:700;padding:11px 20px;border:0;border-radius:8px;cursor:pointer}
+.pe-save{background:#83FD80;color:#0A1A3A}.pe-del{background:#fde6e6;color:#c62828}

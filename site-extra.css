@@ -1,0 +1,21 @@
+/* İstiqamət məlumat pəncərəsi + rol seçimi (hamı üçün) */
+dialog#pdlg{width:min(620px,94vw)}
+.pd{padding:0!important;gap:0!important;display:block!important}
+.pd-head{display:flex;gap:16px;align-items:center;padding:30px 28px 22px;background:linear-gradient(135deg,#0042AC,#0A1A3A);color:#fff;border-radius:14px 14px 0 0}
+.pd-head h3{font-size:24px;color:#fff;line-height:1.2}.pd-head p{color:#cfe0ff;font-size:14.5px;margin-top:4px}
+.pd-ic{display:grid;place-items:center;width:62px;height:62px;border-radius:18px;background:#ffffff1f;border:1px solid #ffffff40;flex:none}
+.pd-ic svg{width:30px;height:30px;color:#fff}
+.pd-blocks{padding:22px 28px 6px;display:grid;gap:16px;max-height:46vh;overflow:auto}
+.pd-blocks section h4{font-size:15px;color:var(--blue);margin-bottom:4px}
+.pd-blocks section p{color:#33466e;font-size:15px;line-height:1.55}
+.pd-empty{color:#6a7aa0;font-style:italic}
+.pd-act{padding:14px 28px 26px;display:flex;justify-content:flex-end}
+.pd .x{background:#ffffff26;color:#fff}
+#roleDlg{width:min(460px,92vw)}
+.role-opts{display:grid;gap:12px}
+.role-opts button{display:flex;align-items:center;gap:14px;text-align:left;padding:16px 18px;border-radius:12px;border:1.5px solid #c9d8f3;background:#fff;color:var(--ink);font-weight:600;font-size:16px;transition:.2s}
+.role-opts button small{display:block;font-weight:400;color:#5a6c92;font-size:13px;margin-top:2px}
+.role-opts button:hover{border-color:var(--blue);background:#F4F7FC;transform:translateY(-1px)}
+.role-opts .ri{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#EAF2FF;color:var(--blue);flex:none}
+.role-opts .ri svg{width:22px;height:22px}
+.role-opts button.adm{border-color:var(--blue)}.role-opts button.adm .ri{background:var(--blue);color:#fff}

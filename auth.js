@@ -16,6 +16,10 @@ const phoneOk = v => String(v).replace(/\D/g, '').length >= 9;
 let user = null, profile = null, sb = null;
 let isAdmin = false;
 let mode = 'register', emailCtx = null, resendT = null;
+let adminMode = false, pendingFl = null, editorMod = null;
+const ROLE_KEY = 'rare_role';
+const getRole = () => { try { return sessionStorage.getItem(ROLE_KEY); } catch (e) { return null; } };
+const putRole = r => { try { r ? sessionStorage.setItem(ROLE_KEY, r) : sessionStorage.removeItem(ROLE_KEY); } catch (e) {} };
 
 /* Sessiya yaddaşı: "90 gün xatırla" seçilibsə localStorage, əks halda sessionStorage (brauzer bağlananda çıxış) */
 let useLocal = false;
@@ -101,6 +105,31 @@ async function loadProfile() {
   profile = r.data ? { fullName: r.data.full_name, phone: r.data.phone, role: r.data.role } : null;
 }
 
+/* ---- Rol seçimi (admin / tələbə) və admin redaktoru ---- */
+async function applyRole() {
+  adminMode = !!(user && isAdmin && getRole() === 'admin');
+  if ($id('roleLi')) $id('roleLi').hidden = !(user && isAdmin);
+  if ($id('topAdmin')) $id('topAdmin').hidden = !adminMode;
+  if (adminMode) {
+    try { editorMod = editorMod || await import('./editor.js'); if (adminMode) editorMod.start(sb); } catch (e) { console.error('[RARE] redaktor yüklənmədi', e); }
+  } else if (editorMod) editorMod.stop();
+}
+function showRole() {
+  $id('roleMail').textContent = user.email || '';
+  if (!$id('roleDlg').open) openDialog($id('roleDlg'));
+}
+window.RARE_SETROLE = r => { putRole(r); applyRole(); toast(r === 'admin' ? 'Admin rejimi aktivdir.' : 'Tələbə rejimi.'); };
+$id('roleDlg').addEventListener('click', async e => {
+  const b = e.target.closest('[data-role]'); if (!b) return;
+  const r = b.dataset.role, fl = pendingFl; pendingFl = null;
+  closeDialog($id('roleDlg')); putRole(r);
+  try {
+    if (r === 'student' && fl && fl.mode === 'register' && fl.program) { await saveRegistration(fl.name, fl.program); applyRemember(fl.remember, fl.name, fl.program); }
+    else if (fl) { applyRemember(fl.remember, fullName(), fl.program || ''); toast('Xoş gəldiniz, ' + firstName() + '!'); }
+  } catch (x) { console.error(x); }
+  applyRole();
+});
+
 /* ---- Dialoq: addımlar ---- */
 const dlg = () => $id('register');
 function showStep(n) {
@@ -156,7 +185,7 @@ function startResend() {
 
 /* ---- 1) E-poçt kodu ilə ---- */
 async function sendCode({ email, mode, name }) {
-  if (mode === 'login') {
+  if (mode === 'login' && email !== CEO_EMAIL) {
     const r = await sb.rpc('has_active_registration', { p_email: email, p_name: name });
     if (r.error) throw userErr('Yoxlama alınmadı. Bir az sonra yenidən cəhd edin.');
     if (!r.data) throw userErr(NO_ACTIVE);
@@ -173,7 +202,7 @@ $id('emailForm').addEventListener('submit', async e => {
   const f = e.target, err = $id('regErr'), btn = $id('sendBtn'); err.textContent = '';
   const name = f.name.value.trim(), program = f.program.value, email = f.email.value.trim().toLowerCase();
   if (name.length < 3) return fail(err, 'Ad və soyadı daxil edin.', f.name);
-  if (mode === 'register' && !program) return fail(err, 'İstiqaməti seçin.', f.program);
+  if (mode === 'register' && !program && email !== CEO_EMAIL) return fail(err, 'İstiqaməti seçin.', f.program);
   if (!EMAIL_RE.test(email)) return fail(err, 'Düzgün e-poçt ünvanı daxil edin.', f.email);
   btn.disabled = true;
   try {
@@ -256,6 +285,9 @@ async function saveRegistration(name, program) {
 }
 async function handleFlow() {
   const fl = getFlow(); if (!fl) return;
+  if (isAdmin && fl.via === 'email') {                     // admin/CEO: qeydiyyat yoxlanmır, rol seçimi göstərilir
+    clearFlow(); pendingFl = fl; putRole(null); closeDialog(dlg()); showRole(); return;
+  }
   try {
     if (fl.mode === 'login') {
       clearFlow();
@@ -314,6 +346,7 @@ document.addEventListener('click', e => {
   if (a === 'login') openFlow('login');
   else if (a === 'profile') openProfile();
   else if (a === 'logout' && ready) sb.auth.signOut().then(() => toast('Hesabdan çıxdınız.'));
+  else if (a === 'role') user && isAdmin && showRole();
   else if (a === 'cabinet') user ? openProfile() : openFlow('login');
 });
 document.querySelectorAll('[data-open="register"]').forEach(b => b.addEventListener('click', () => openFlow('register')));
@@ -324,9 +357,11 @@ async function onSession(u) {
   user = u;
   const r = rawRem();
   if (u && r && r.until <= Date.now()) { clearRem(); await sb.auth.signOut(); return; }   // 90 gün bitdi
-  if (!u) { profile = null; isAdmin = false; renderAuth(); return; }
+  if (!u) { profile = null; isAdmin = false; putRole(null); renderAuth(); applyRole(); return; }
   if (!same) { try { await loadProfile(); } catch (_) {} await checkAdmin(); }
   renderAuth(); await handleFlow();
+  if (isAdmin && !getRole() && !$id('roleDlg').open) showRole();     // yeni sekmədə də rol soruşulur
+  await applyRole();
 }
 if (ready) {
   let chain = Promise.resolve();

@@ -431,7 +431,9 @@ footer{padding-top:64px}
 
 .annc{position:relative;background:var(--blue);color:#fff;text-align:center;padding:10px 44px 10px 16px;font-size:14px;font-weight:600}
 .annc button{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.topbar [hidden]{display:none!important}
 </style>
+<link rel="stylesheet" href="site-extra.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -477,6 +479,7 @@ footer{padding-top:64px}
     
   </div>
   <div class="tr">
+    <a href="admin.html" id="topAdmin" hidden data-ui><svg class="ic-s"><use href="#i-shield"/></svg>Admin panel</a>
     <a href="#" data-auth="cabinet"><svg class="ic-s"><use href="#i-user"/></svg>Şəxsi kabinet</a>
     <span class="sep" aria-hidden="true"></span>
     <a href="#" data-link="telegram" aria-label="Telegram"><svg class="ic-s"><use href="#i-tg"/></svg></a>
@@ -500,7 +503,7 @@ footer{padding-top:64px}
     <li><a href="#contact">Əlaqə</a></li>
     <li class="acct-in" id="acctIn"><button class="btn outline" type="button" data-auth="login"><svg class="ic-s"><use href="#i-user"/></svg>Daxil ol</button></li>
     <li class="dd acct" id="acctMenu" hidden><button type="button" aria-expanded="false"><span class="av" id="acctAv" aria-hidden="true"></span><span id="acctName"></span><svg class="ic-s"><use href="#i-down"/></svg></button>
-      <ul class="sub"><li id="adminLi" hidden><a href="admin.html">Admin panel</a></li><li><a href="#" data-auth="profile">Profilim</a></li><li><a href="#" data-auth="logout">Çıxış</a></li></ul></li>
+      <ul class="sub"><li id="adminLi" hidden><a href="admin.html">Admin panel</a></li><li id="roleLi" hidden><a href="#" data-auth="role">Rolu dəyiş</a></li><li><a href="#" data-auth="profile">Profilim</a></li><li><a href="#" data-auth="logout">Çıxış</a></li></ul></li>
     <li class="reg"><button class="btn green" type="button" data-open="register"><svg class="ic-s"><use href="#i-user"/></svg>Qeydiyyat<svg class="ic-s"><use href="#i-arrow"/></svg></button></li>
   </ul>
 </nav></header>
@@ -628,6 +631,15 @@ footer{padding-top:64px}
   <label class="chk" id="rememberRow"><input type="checkbox" id="remember"><span>Məlumatlarımı 90 gün xatırla<small class="chk-hint" id="rememberHint" hidden><br>Kuki icazəsi olmadan xatırlamaq mümkün deyil.</small></span></label>
 </div></dialog>
 
+
+<dialog id="roleDlg" aria-labelledby="roleTitle"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Bağla"><svg><use href="#i-x"/></svg></button>
+  <h3 id="roleTitle">Necə daxil olmaq istəyirsiniz?</h3><p class="mail" id="roleMail"></p>
+  <div class="role-opts">
+    <button type="button" class="adm" data-role="admin"><span class="ri"><svg><use href="#i-shield"/></svg></span><span>Admin kimi daxil ol<small>Saytı redaktə et, istiqamət əlavə et, admin panelə keç</small></span></button>
+    <button type="button" data-role="student"><span class="ri"><svg><use href="#i-cap"/></svg></span><span>Tələbə kimi daxil ol<small>Saytı adi istifadəçi kimi gör</small></span></button>
+  </div>
+</div></dialog>
 
 <dialog id="profile" aria-labelledby="profTitle"><form class="dlg" id="profileForm" novalidate>
   <button class="x" type="button" data-close aria-label="Bağla"><svg><use href="#i-x"/></svg></button>

@@ -1,3 +1,5 @@
+import { collect, applyEdits } from './edits.js';
+import * as P from './programs.js';
 /* Admin panelində edilən dəyişiklikləri (Supabase: site cədvəli – settings, content) sayta tətbiq edir. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTitle = s => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\r?\n/g, '<br>');
@@ -5,11 +7,13 @@ const okUrl = u => /^https?:\/\//i.test(u || '');
 const telHref = p => { const d = String(p).replace(/\D/g, ''); return d ? 'tel:+' + (d.startsWith('994') ? d : d.startsWith('0') ? '994' + d.slice(1) : d) : ''; };
 
 export async function applySite(sb) {
+  collect(); P.seedFromDom();                          // açarlar DOM dəyişməzdən əvvəl müəyyən edilir
+  if (!document.getElementById('siteExtraCss')) { const l = document.createElement('link'); l.id = 'siteExtraCss'; l.rel = 'stylesheet'; l.href = 'site-extra.css'; document.head.append(l); }
   try {
     const r = await sb.from('site').select('doc,data'); if (r.error) throw r.error;
     const m = Object.fromEntries((r.data || []).map(x => [x.doc, x.data || {}]));
     const st = m.settings || {}, ct = m.content || {};
-    window.RARE_SETTINGS = st;
+    window.RARE_SETTINGS = st; window.RARE_DOCS = m;
 
     document.querySelectorAll('[data-cms]').forEach(n => { const v = ct[n.dataset.cms]; if (typeof v === 'string' && v.trim()) n.textContent = v; });
 
@@ -41,6 +45,14 @@ export async function applySite(sb) {
       st.slides.forEach((x, i) => { if (x && slides[i]) { if (x.t && x.t.trim()) slides[i][0] = fmtTitle(x.t.trim()); if (x.s && x.s.trim()) slides[i][1] = x.s.trim(); } });
       try { show(si); } catch (e) {}
     }
+
+    /* Redaktorun yadda saxladığı mətn/şəkil dəyişiklikləri və istiqamətlər */
+    applyEdits(m.edits);
+    let pl = m.programs && m.programs.list;
+    if (!(Array.isArray(pl) && pl.length) && Array.isArray(st.programs) && st.programs.some(x => String(x).trim())) {
+      const sd = P.seedFromDom(); pl = st.programs.map(x => String(x).trim()).filter(Boolean).map(t => sd.find(d => d.title === t) || { id: P.newId(), title: t, sub: '', icon: 'book', info: [] });
+    }
+    P.setList(pl); P.renderAll(); P.bind();
 
     const an = st.announcement;
     if (an && an.on && String(an.text || '').trim() && !sessionStorage.getItem('rare_annc_x')) {
