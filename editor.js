@@ -117,26 +117,27 @@ async function shrink(file, maxW, type) {
   cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
   return new Promise(r => cv.toBlob(r, type, 0.85));
 }
-function pickImage(el) {
-  const key = el.dataset.ei, hero = !(el.tagName === 'IMG');
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return;
-    say('Şəkil yüklənir…');
-    try {
-      const type = f.type === 'image/png' && !hero ? 'image/png' : 'image/jpeg';
-      let blob = await shrink(f, hero ? 1800 : 700, type), url = '';
-      const path = key + '-' + Date.now() + (type === 'image/png' ? '.png' : '.jpg');
-      const up = await sb.storage.from('site-media').upload(path, blob, { contentType: type, upsert: true });
-      if (!up.error) url = sb.storage.from('site-media').getPublicUrl(path).data.publicUrl;
-      else {                                                  // qovluq yoxdursa: kiçik şəkli birbaşa saxla
-        if (blob.size > 350e3) blob = await shrink(f, hero ? 1100 : 400, 'image/jpeg');
-        url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
-      }
-      setImage(el, url); ED.i[key] = url; await saveEdits();
-    } catch (e) { console.error(e); say('Şəkil yüklənmədi.'); }
-  };
-  inp.click();
+function chooseImage() {
+  return new Promise(res => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = () => res(inp.files[0] || null); inp.oncancel = () => res(null); inp.click();
+  });
+}
+async function uploadImage(f, maxW, key, keepPng) {
+  const type = f.type === 'image/png' && keepPng ? 'image/png' : 'image/jpeg';
+  let blob = await shrink(f, maxW, type), url = '';
+  const path = key + '-' + Date.now() + (type === 'image/png' ? '.png' : '.jpg');
+  const up = await sb.storage.from('site-media').upload(path, blob, { contentType: type, upsert: true });
+  if (!up.error) return sb.storage.from('site-media').getPublicUrl(path).data.publicUrl;
+  if (blob.size > 350e3) blob = await shrink(f, Math.round(maxW * 0.6), 'image/jpeg');   // qovluq yoxdursa: kiçik şəkli birbaşa saxla
+  url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+  return url;
+}
+async function pickImage(el) {
+  const key = el.dataset.ei, hero = el.tagName !== 'IMG', f = await chooseImage(); if (!f) return;
+  say('Şəkil yüklənir…');
+  try { const url = await uploadImage(f, hero ? 1800 : 700, key, !hero); setImage(el, url); ED.i[key] = url; await saveEdits(); }
+  catch (e) { console.error(e); say('Şəkil yüklənmədi.'); }
 }
 
 /* ---------- İstiqamət kartları ---------- */
@@ -182,34 +183,74 @@ function iconPicker(ct) {
   setTimeout(() => document.addEventListener('click', function f(e) { if (!box.contains(e.target)) { box.remove(); document.removeEventListener('click', f, true); } }, true), 0);
 }
 
-/* Məlumat pəncərəsində redaktə formu */
+/* Məlumat pəncərəsində redaktə: Redaktə et / Məlumat / Poster / Qapaq şəkli / Dərs cədvəli */
 const CHIPS = ['Müddət', 'Qiymət', 'Başlama tarixi', 'Dərs günləri', 'Müəllim', 'Proqram'];
+const TABS = [['edit', '✎ Redaktə et'], ['info', '＋ Məlumat əlavə et'], ['poster', '🖼 Poster əlavə et'], ['cover', '🏞 Qapaq şəkli əlavə et'], ['sched', '🗓 Dərs cədvəli əlavə et'], ['new', '➕ Yeni istiqamət əlavə et']];
+let curTab = 'edit';
 function blockRow(b = {}) {
   const d = document.createElement('div'); d.className = 'pe-b';
   d.innerHTML = `<input class="pe-h" placeholder="Başlıq (məs: Müddət)" value="${esc(b.h)}"><textarea class="pe-t" rows="3" placeholder="Məlumat">${esc(b.t)}</textarea><button type="button" class="pe-x" title="Sil">✕</button>`;
   d.querySelector('.pe-x').onclick = () => d.remove(); return d;
 }
+function schedRow(r = {}) {
+  const d = document.createElement('div'); d.className = 'ps-r';
+  d.innerHTML = `<select class="ps-d">${P.DAYS.map(x => `<option${x === r.d ? ' selected' : ''}>${x}</option>`).join('')}</select><input class="ps-t" placeholder="18:00–20:00" value="${esc(r.t)}"><input class="ps-n" placeholder="Mövzu / müəllim" value="${esc(r.n)}"><button type="button" class="pe-x" title="Sil">✕</button>`;
+  d.querySelector('.pe-x').onclick = () => d.remove(); return d;
+}
+function imagePanel(p, field, maxW, hint) {
+  const box = document.createElement('div'); box.className = 'pe-img';
+  const draw = () => { box.innerHTML = `<p class="pe-note">${hint}</p><div class="pe-prev">${P.okImg(p[field]) ? `<img src="${esc(p[field])}" alt="">` : '<span>Şəkil əlavə olunmayıb</span>'}</div><div class="pe-imgact"><button type="button" data-a="up" class="pe-save">${p[field] ? 'Şəkli dəyiş' : 'Şəkil yüklə'}</button>${p[field] ? '<button type="button" data-a="rm" class="pe-del">Sil</button>' : ''}</div>`; };
+  box.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'rm') { p[field] = ''; draw(); if (await savePrograms()) refresh(); return; }
+    const f = await chooseImage(); if (!f) return; say('Şəkil yüklənir…');
+    try { p[field] = await uploadImage(f, maxW, 'prog-' + field, false); draw(); if (await savePrograms()) refresh(); }
+    catch (x) { console.error(x); say('Şəkil yüklənmədi.'); }
+  };
+  draw(); return box;
+}
 function decorateDetail(body, p) {
   const wrap = body.querySelector('.pd-blocks'); wrap.style.maxHeight = 'none';
   wrap.innerHTML = `<div class="pe" data-ui>
-    <label>Ad<input id="pe_t" value="${esc(p.title)}"></label>
-    <label>Qısa təsvir<input id="pe_s" value="${esc(p.sub)}"></label>
-    <label>İkon<select id="pe_i">${Object.entries(P.ICONS).map(([k, n]) => `<option value="${k}"${k === p.icon ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-    <div class="pe-hd">Əlavə məlumatlar <small>(tələbələr bunu görəcək)</small></div>
-    <div id="pe_blocks"></div>
-    <div class="pe-chips">${CHIPS.map(c => `<button type="button" data-chip="${c}">+ ${c}</button>`).join('')}<button type="button" data-chip="">+ Boş blok</button></div>
-    <div class="pe-act"><button type="button" class="pe-del" id="pe_del">İstiqaməti sil</button><button type="button" class="pe-save" id="pe_save">Yadda saxla</button></div></div>`;
+    <div class="pe-tabs">${TABS.map(([k, l]) => `<button type="button" data-tab="${k}">${l}</button>`).join('')}</div>
+    <div class="pp" data-p="edit">
+      <label>Ad<input id="pe_t" value="${esc(p.title)}"></label>
+      <label>Qısa təsvir<input id="pe_s" value="${esc(p.sub)}"></label>
+      <label>İkon<select id="pe_i">${Object.entries(P.ICONS).map(([k, n]) => `<option value="${k}"${k === p.icon ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+      <button type="button" class="pe-del" id="pe_del">İstiqaməti sil</button></div>
+    <div class="pp" data-p="info"><div class="pe-hd">Əlavə məlumatlar <small>(tələbələr bunu görəcək)</small></div><div id="pe_blocks"></div>
+      <div class="pe-chips">${CHIPS.map(c => `<button type="button" data-chip="${c}">+ ${c}</button>`).join('')}<button type="button" data-chip="">+ Boş blok</button></div></div>
+    <div class="pp" data-p="poster"></div><div class="pp" data-p="cover"></div>
+    <div class="pp" data-p="sched"><div class="pe-hd">Dərs cədvəli <small>(gün, saat, mövzu / müəllim)</small></div><div id="ps_rows"></div>
+      <div class="pe-chips"><button type="button" id="ps_add">+ Sətir əlavə et</button></div></div>
+    <div class="pp" data-p="new"><p class="pe-note">Yeni boş istiqamət yaradılır və dərhal redaktə üçün açılır. Mövcud istiqamətin dəyişiklikləri əvvəlcə saxlanılır.</p>
+      <button type="button" class="pe-save" id="pe_new">＋ Yeni istiqamət yarat</button></div>
+    <div class="pe-act"><span></span><button type="button" class="pe-save" id="pe_save">Yadda saxla</button></div></div>`;
+  wrap.querySelector('[data-p=poster]').append(imagePanel(p, 'poster', 1400, 'İstiqamət pəncərəsində görünən poster / afişa.'));
+  wrap.querySelector('[data-p=cover]').append(imagePanel(p, 'cover', 900, 'Ana səhifədəki kartın və pəncərənin başlığının arxa fon şəkli.'));
   const list = wrap.querySelector('#pe_blocks'); (p.info || []).forEach(b => list.append(blockRow(b)));
+  const rows = wrap.querySelector('#ps_rows'); (p.schedule || []).forEach(r => rows.append(schedRow(r)));
+  const show = k => { curTab = k; wrap.querySelectorAll('.pp').forEach(x => { x.hidden = x.dataset.p !== k; }); wrap.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === k)); };
+  wrap.querySelector('.pe-tabs').onclick = e => { const t = e.target.closest('[data-tab]'); if (t) show(t.dataset.tab); };
   wrap.querySelector('.pe-chips').onclick = e => { const c = e.target.closest('[data-chip]'); if (!c) return; const r = blockRow({ h: c.dataset.chip }); list.append(r); r.querySelector(c.dataset.chip ? '.pe-t' : '.pe-h').focus(); };
-  wrap.querySelector('#pe_save').onclick = async () => {
+  wrap.querySelector('#ps_add').onclick = () => { const r = schedRow(); rows.append(r); r.querySelector('.ps-t').focus(); };
+  const collect = () => {
     p.title = wrap.querySelector('#pe_t').value.trim() || p.title; p.sub = wrap.querySelector('#pe_s').value.trim(); p.icon = wrap.querySelector('#pe_i').value;
     p.info = [...list.children].map(r => ({ h: r.querySelector('.pe-h').value.trim(), t: r.querySelector('.pe-t').value.trim() })).filter(b => b.h || b.t);
-    if (await savePrograms()) { refresh(); P.renderDetail(p); }
+    p.schedule = [...rows.children].map(r => ({ d: r.querySelector('.ps-d').value, t: r.querySelector('.ps-t').value.trim(), n: r.querySelector('.ps-n').value.trim() })).filter(x => x.t || x.n);
+  };
+  wrap.querySelector('#pe_save').onclick = async () => { collect(); if (await savePrograms()) { refresh(); P.renderDetail(p); } };
+  wrap.querySelector('#pe_new').onclick = async () => {
+    collect();
+    const n = { id: P.newId(), title: 'Yeni istiqamət', sub: 'Qısa təsvir yazın', icon: 'book', info: [], schedule: [] };
+    P.state.list.push(n); curTab = 'edit'; refresh();
+    if (await savePrograms()) P.renderDetail(n);
   };
   wrap.querySelector('#pe_del').onclick = () => {
     if (!confirm('“' + p.title + '” istiqaməti silinsin?')) return;
     P.state.list = P.state.list.filter(x => x !== p); $('#pdlg').close(); refresh(); savePrograms();
   };
+  show(curTab);
 }
 
 /* ---------- İki dəfə toxunma / klik ---------- */

@@ -19,3 +19,15 @@ dialog#pdlg{width:min(620px,94vw)}
 .role-opts .ri{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#EAF2FF;color:var(--blue);flex:none}
 .role-opts .ri svg{width:22px;height:22px}
 .role-opts button.adm{border-color:var(--blue)}.role-opts button.adm .ri{background:var(--blue);color:#fff}
+
+.ct.has-cover{background-size:cover!important;background-position:center!important}
+.ct.has-cover:before,.ct.has-cover:after{display:none}.ct.has-cover svg{display:none}
+.pd-poster{width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#F4F7FC;border:1px solid #D9E3F5}
+.pd-sch{overflow-x:auto}.pd-sch table{width:100%;border-collapse:collapse;font-size:14px}
+.pd-sch th{text-align:left;background:#EAF2FF;color:#0042AC;padding:8px 10px;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+.pd-sch td{padding:9px 10px;border-bottom:1px solid #E3ECFA;color:#33466e}
+/* Qapaq şəkli, posterlər, dərs cədvəli */
+.ct.has-cover{background-size:cover!important;background-position:center!important}
+.ct.has-cover:before,.ct.has-cover:after{display:none}
+.pd-head.has-cover{background-size:cover;background-position:center}
+.pd-head.has-cover{background-size:cover;background-position:center}

@@ -4,7 +4,9 @@ export const ICONS = { landmark: 'Dövlət', shield: 'Qalxan', scale: 'Qanun', g
 export const state = { list: [], editing: false, onChange: null };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const okImg = u => typeof u === 'string' && /^(https:\/\/|data:image\/)/.test(u);
 const svg = id => `<svg><use href="#i-${ICONS[id] ? id : 'book'}"/></svg>`;
+export const DAYS = ['Bazar ertəsi', 'Çərşənbə axşamı', 'Çərşənbə', 'Cümə axşamı', 'Cümə', 'Şənbə', 'Bazar'];
 export const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 /* Standart istiqamətləri hazırkı HTML-dən oxuyur (bir dəfə, DOM dəyişməzdən əvvəl) */
@@ -21,7 +23,7 @@ export function setList(list) { state.list = Array.isArray(list) && list.length 
 
 export function renderCards() {
   const ul = document.querySelector('.cards'); if (!ul) return;
-  ul.innerHTML = state.list.map(p => `<li><button type="button" class="card" data-pid="${esc(p.id)}"><em class="ct" aria-hidden="true">${svg(p.icon)}</em><span><b>${esc(p.title)}</b><small>${esc(p.sub)}</small></span><i><svg><use href="#i-arrow"/></svg></i></button></li>`).join('');
+  ul.innerHTML = state.list.map(p => `<li><button type="button" class="card" data-pid="${esc(p.id)}"><em class="ct${okImg(p.cover) ? ' has-cover' : ''}" aria-hidden="true"${okImg(p.cover) ? ` style="background-image:url('${esc(p.cover)}')"` : ''}>${svg(p.icon)}</em><span><b>${esc(p.title)}</b><small>${esc(p.sub)}</small></span><i><svg><use href="#i-arrow"/></svg></i></button></li>`).join('');
   ul.querySelectorAll('li').forEach(li => li.classList.add('rv', 'in'));
 }
 export function renderMenu() {
@@ -50,8 +52,11 @@ export const find = id => state.list.find(p => p.id === id);
 export function renderDetail(p) {
   const body = document.getElementById('pdBody');
   const blocks = (p.info || []).filter(b => (b.h || '').trim() || (b.t || '').trim());
-  body.innerHTML = `<div class="pd-head"><span class="pd-ic">${svg(p.icon)}</span><div><h3 id="pdTitle">${esc(p.title)}</h3><p>${esc(p.sub)}</p></div></div>
-    <div class="pd-blocks">${blocks.length ? blocks.map(b => `<section>${b.h ? `<h4>${esc(b.h)}</h4>` : ''}${b.t ? `<p>${esc(b.t).replace(/\n/g, '<br>')}</p>` : ''}</section>`).join('') : '<p class="pd-empty">Ətraflı məlumat tezliklə əlavə olunacaq.</p>'}</div>
+  const sch = (p.schedule || []).filter(r => (r.d || '').trim() || (r.t || '').trim() || (r.n || '').trim());
+  const poster = okImg(p.poster) ? `<img class="pd-poster" src="${esc(p.poster)}" alt="${esc(p.title)} posteri">` : '';
+  const schHtml = sch.length ? `<section><h4>Dərs cədvəli</h4><div class="pd-sch"><table><thead><tr><th>Gün</th><th>Vaxt</th><th>Mövzu / müəllim</th></tr></thead><tbody>${sch.map(r => `<tr><td>${esc(r.d)}</td><td>${esc(r.t)}</td><td>${esc(r.n)}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+  body.innerHTML = `<div class="pd-head${okImg(p.cover) ? ' has-cover' : ''}"${okImg(p.cover) ? ` style="background-image:linear-gradient(180deg,#0A1A3A55,#0A1A3Ad9),url('${esc(p.cover)}')"` : ''}><span class="pd-ic">${svg(p.icon)}</span><div><h3 id="pdTitle">${esc(p.title)}</h3><p>${esc(p.sub)}</p></div></div>
+    <div class="pd-blocks">${poster}${blocks.length || poster || schHtml ? blocks.map(b => `<section>${b.h ? `<h4>${esc(b.h)}</h4>` : ''}${b.t ? `<p>${esc(b.t).replace(/\n/g, '<br>')}</p>` : ''}</section>`).join('') + schHtml : '<p class="pd-empty">Ətraflı məlumat tezliklə əlavə olunacaq.</p>'}</div>
     <div class="pd-act"><button class="btn green big" type="button" id="pdReg">Qeydiyyatdan keç<svg class="ic-s"><use href="#i-arrow"/></svg></button></div>`;
   body.querySelector('#pdReg').onclick = () => {
     const sel = document.getElementById('program'); if (sel) sel.value = p.title;

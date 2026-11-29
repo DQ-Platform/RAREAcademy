@@ -40,3 +40,15 @@ body.ed-on .card .ct{cursor:pointer}
 .pe-act{display:flex;justify-content:space-between;gap:10px;padding-top:6px}
 .pe-act button{font:inherit;font-weight:700;padding:11px 20px;border:0;border-radius:8px;cursor:pointer}
 .pe-save{background:#83FD80;color:#0A1A3A}.pe-del{background:#fde6e6;color:#c62828}
+
+.pe-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.pe-tabs button{font:inherit;font-size:13px;font-weight:600;padding:9px 12px;border-radius:10px;border:1.5px solid #c9d8f3;background:#fff;color:#0042AC;cursor:pointer}
+.pe-tabs button.on{background:#0042AC;border-color:#0042AC;color:#fff}
+.pp{display:grid;gap:12px;padding-top:4px}.pp[hidden]{display:none}
+.pe-note{color:#5a6c92;font-size:13.5px;margin:0}
+.pe-img{display:grid;gap:10px}.pe-prev{display:grid;place-items:center;min-height:120px;border:1.5px dashed #c9d8f3;border-radius:10px;background:#F8FAFE;color:#6a7aa0;overflow:hidden}
+.pe-prev img{width:100%;max-height:300px;object-fit:contain}
+.pe-imgact{display:flex;gap:8px}.pe-imgact button{font:inherit;font-weight:700;padding:10px 18px;border:0;border-radius:8px;cursor:pointer}
+#ps_rows{display:grid;gap:8px}
+.ps-r{position:relative;display:grid;grid-template-columns:1.2fr 1fr 1.6fr;gap:6px;padding:8px 40px 8px 8px;border:1px solid #D9E3F5;border-radius:10px;background:#F8FAFE}
+@media(max-width:560px){.ps-r{grid-template-columns:1fr}}
