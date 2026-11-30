@@ -76,6 +76,13 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(460px,92vw)}dialog::ba
 .cv-form{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line)}.cv-form textarea{flex:1;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;resize:none;min-height:0}
 .rs-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.rs-item img,.rs-no{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}.rs-no{display:grid;place-items:center;background:var(--blue);color:#fff;font-weight:700}.rs-t{flex:1;min-width:0}.rs-t small{display:block;color:var(--mut)}
 @media(max-width:900px){.chat-cols{grid-template-columns:1fr}#tab-chat .cv{display:none}#tab-chat.open .cv{display:flex}#tab-chat.open .th-list{display:none}.cv-head .back{display:inline-block}}
+
+.ct-row{display:grid;grid-template-columns:150px 170px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ct-row input[type=text],.ct-row input:not([type]),.ct-row select{padding:9px 11px;border:1.5px solid var(--line);border-radius:9px;background:#fff;min-width:0;width:100%}
+.ct-row.off{opacity:.55}.ct-main{display:flex;align-items:center;gap:6px;font-size:13px;min-width:62px}
+.ct-sw{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+#ctPrev.bad{color:#c62828}
+@media(max-width:900px){.ct-row{grid-template-columns:1fr 1fr}.ct-row>input:nth-of-type(2){grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -110,6 +117,7 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(460px,92vw)}dialog::ba
     <button class="nv" data-tab="subs">✉️ Abunəçilər</button>
     <button class="nv" data-tab="chat">💬 Çat <span class="nbadge" id="chBadge" hidden>0</span></button>
     <button class="nv" data-tab="results">🏆 Nəticələr</button>
+    <button class="nv" data-tab="contacts">📞 Əlaqə vasitələri</button>
     <button class="nv" data-tab="site">⚙️ Sayt idarəsi</button>
     <div class="sp"></div>
     <a href="index.html">← Sayta qayıt</a>
@@ -170,11 +178,30 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(460px,92vw)}dialog::ba
         </form></div>
     </section>
 
+    <section id="tab-contacts" hidden>
+      <div class="card" style="margin-bottom:14px">
+        <h2>Əlaqə vasitələri</h2>
+        <p class="hint">Telefon, WhatsApp və e-poçtları əlavə edin, dəyişin, <b>söndürün</b> (saytda gizlənir) və ya <b>silin</b>. Dəyişikliklər saytın yuxarı zolağında, “Sualınız var?” düymələrində, footer-də və çatbotda görünür.
+        <b>Əsas</b> WhatsApp nömrəsinə qeydiyyatdan sonra hazır mesaj yönləndirilir.</p>
+        <div id="ctList"></div>
+        <p class="hint" id="ctPrev" style="font-weight:600;margin:12px 0 0"></p>
+        <div class="row" style="margin-top:14px;flex-wrap:wrap;gap:8px">
+          <button class="btn ghost" type="button" data-addct="phone">＋ Telefon</button>
+          <button class="btn ghost" type="button" data-addct="whatsapp">＋ WhatsApp</button>
+          <button class="btn ghost" type="button" data-addct="email">＋ E-poçt</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>WhatsApp-a gedən hazır mesaj</h2>
+        <p class="hint">Yer tutucular: <code>{ad}</code> <code>{telefon}</code> <code>{istiqamət}</code> <code>{email}</code> – qeydiyyatdan keçən şəxsin məlumatları ilə əvəz olunur.</p>
+        <textarea id="ctTpl" rows="7" style="width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px"></textarea>
+        <div class="row" style="margin-top:14px;gap:8px"><button class="btn ghost" id="ctReset" type="button">Standarta qaytar</button><button class="btn" id="ctSave" type="button">Saxla</button></div>
+      </div>
+    </section>
+
     <section id="tab-site" hidden>
       <div class="card" style="margin-bottom:14px"><h2>Əlaqə və linklər</h2><div class="form">
-        <label class="f">Telefon (saytda göstərilən)<input id="s_phone" placeholder="050 430 51 62"></label>
-        <label class="f">WhatsApp nömrəsi<input id="s_whatsapp" placeholder="994504305162"></label>
-        <label class="f">Əlaqə e-poçtu<input id="s_email" type="email" placeholder="info@rareacademy.az"></label>
+        <p class="hint" style="grid-column:1/-1;margin:0">📞 Telefon, WhatsApp və e-poçt artıq <b>“Əlaqə vasitələri”</b> bölməsindədir (sol menyu).</p>
         <label class="f">Telegram linki<input id="s_telegramUrl" placeholder="https://t.me/..."></label>
         <label class="f">YouTube linki<input id="s_youtubeUrl" placeholder="https://youtube.com/@..."></label>
         <label class="f">Instagram linki<input id="s_instagramUrl" placeholder="https://instagram.com/..."></label>

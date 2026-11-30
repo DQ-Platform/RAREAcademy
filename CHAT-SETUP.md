@@ -43,3 +43,8 @@ supabase functions deploy chat-push --no-verify-jwt
 - Redaktorun köhnə mətn dəyişiklikləri (səhifə quruluşu dəyişdiyi üçün) avtomatik sıfırlanıb; şəkil dəyişiklikləri qalır.
 - Əvvəl admin redaktorunda istiqamətləri saxlamısınızsa, boş qalan “ətraflı məlumat” PDF mətnləri ilə avtomatik doldurulur.
 - Çat işləməyəndə (SQL işə salınmayıb və s.) ziyarətçi sualı WhatsApp ilə göndərməyə yönləndirilir.
+
+## Əlaqə vasitələri və WhatsApp yönləndirmə
+1. Supabase SQL Editor-də `supabase-contacts.sql` işə salın (qeydiyyatda mobil nömrə sütunu).
+2. Admin → **📞 Əlaqə vasitələri**: telefon / WhatsApp / e-poçt əlavə edin, dəyişin, “Aktiv” işarəsini götürüb gizlədin və ya “Sil” ilə ləğv edin.
+   **Əsas** işarəli WhatsApp nömrəsinə qeydiyyatdan sonra hazır mesaj yönləndirilir (mesaj mətnini də eyni yerdə dəyişə bilərsiniz).

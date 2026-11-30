@@ -15,6 +15,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const phoneOk = v => String(v).replace(/\D/g, '').length >= 9;
 let user = null, profile = null, sb = null;
 let isAdmin = false;
+import { contacts, waMessage, waUrl } from './contacts.js';
 let mode = 'register', emailCtx = null, resendT = null;
 let adminMode = false, pendingFl = null, editorMod = null;
 const ROLE_KEY = 'rare_role';
@@ -62,7 +63,7 @@ const getRem = () => { const r = rawRem(); return r && r.until > Date.now() ? r 
 const setRem = d => { try { localStorage.setItem(REM, JSON.stringify({ ...d, until: Date.now() + 90 * 864e5 })); } catch (e) {} };
 const clearRem = () => { try { localStorage.removeItem(REM); } catch (e) {} };
 const consentOk = () => !(window.RARE_CONSENT && window.RARE_CONSENT.level === 'none');
-const applyRemember = (on, name, program) => (on && consentOk() && user) ? setRem({ name, program, email: user.email }) : clearRem();
+const applyRemember = (on, name, program, phone) => (on && consentOk() && user) ? setRem({ name, program, email: user.email, phone: phone || (getRem() || {}).phone || '' }) : clearRem();
 window.addEventListener('rare:consent', e => {            // "Rədd et" → saxlanmış məlumatlar silinir
   if (e.detail.level === 'none') { const r = rawRem(); if (r) { try { localStorage.setItem(REM, JSON.stringify({ until: r.until })); } catch (x) {} } }
   syncRemember();
@@ -124,7 +125,7 @@ $id('roleDlg').addEventListener('click', async e => {
   const r = b.dataset.role, fl = pendingFl; pendingFl = null;
   closeDialog($id('roleDlg')); putRole(r);
   try {
-    if (r === 'student' && fl && fl.mode === 'register' && fl.program) { await saveRegistration(fl.name, fl.program); applyRemember(fl.remember, fl.name, fl.program); }
+    if (r === 'student' && fl && fl.mode === 'register' && fl.program) { await saveRegistration(fl.name, fl.program, fl.phone); applyRemember(fl.remember, fl.name, fl.program, fl.phone); }
     else if (fl) { applyRemember(fl.remember, fullName(), fl.program || ''); toast('Xoş gəldiniz, ' + firstName() + '!'); }
   } catch (x) { console.error(x); }
   applyRole();
@@ -156,6 +157,7 @@ function fillConfirm(fl) {
   const f = $id('confirmForm'), rem = getRem() || {};
   f.name.value = (profile && profile.fullName) || user.displayName || (fl && fl.name) || rem.name || '';
   f.program.value = (fl && fl.program) || $id('program').value || rem.program || '';
+  f.phone.value = (fl && fl.phone) || $id('emailForm').phone.value || rem.phone || (profile && profile.phone) || '';
   $id('confirmEmail').textContent = user.email || ''; $id('confirmErr').textContent = '';
 }
 function openFlow(m) {
@@ -170,12 +172,15 @@ function openFlow(m) {
   if (rem && !f.name.value) f.name.value = rem.name || '';
   if (rem && !f.program.value) f.program.value = rem.program || '';
   if (rem && !f.email.value) f.email.value = rem.email || '';
+  if (rem && !f.phone.value) f.phone.value = rem.phone || '';
   $id('remember').checked = !!rem && consentOk(); syncRemember();
   if (user && m === 'register') { fillConfirm(null); showStep(3); } else showStep(1);
   if (!dlg().open) openDialog(dlg());
 }
-function showDone(text, title) {
-  $id('doneTitle').textContent = title || 'Müraciətiniz qəbul olundu'; $id('doneMsg').textContent = text; showStep(4);
+function showDone(text, title, wa) {
+  $id('doneTitle').textContent = title || 'Müraciətiniz qəbul olundu'; $id('doneMsg').textContent = text;
+  const b = $id('doneWa'); b.hidden = !wa; if (wa) b.href = wa;
+  showStep(4);
 }
 function startResend() {
   clearInterval(resendT); let n = 60; const b = $id('resendBtn'); b.disabled = true;
@@ -200,9 +205,10 @@ async function sendCode({ email, mode, name }) {
 $id('emailForm').addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, err = $id('regErr'), btn = $id('sendBtn'); err.textContent = '';
-  const name = f.name.value.trim(), program = f.program.value, email = f.email.value.trim().toLowerCase();
+  const name = f.name.value.trim(), program = f.program.value, email = f.email.value.trim().toLowerCase(), phone = f.phone.value.trim();
   if (name.length < 3) return fail(err, 'Ad və soyadı daxil edin.', f.name);
   if (mode === 'register' && !program && email !== CEO_EMAIL) return fail(err, 'İstiqaməti seçin.', f.program);
+  if (mode === 'register' && email !== CEO_EMAIL && !phoneOk(phone)) return fail(err, 'Düzgün mobil nömrə daxil edin (məs. 050 123 45 67).', f.phone);
   if (!EMAIL_RE.test(email)) return fail(err, 'Düzgün e-poçt ünvanı daxil edin.', f.email);
   btn.disabled = true;
   try {
@@ -211,7 +217,7 @@ $id('emailForm').addEventListener('submit', async e => {
       showDone(r === 'whatsapp' ? 'WhatsApp açıldı – hazır mesajı göndərin.' : r === 'mailto' ? 'Email proqramınız açıldı – mesajı göndərin.' : 'Tezliklə sizinlə əlaqə saxlayacağıq.');
       f.reset();
     } else {
-      emailCtx = { mode, name, program, email, remember: $id('remember').checked && consentOk() };
+      emailCtx = { mode, name, program, phone, email, remember: $id('remember').checked && consentOk() };
       await sendCode({ email, mode, name });
       $id('codeTo').textContent = email; $id('codeForm').code.value = ''; $id('codeErr').textContent = '';
       showStep(2); startResend();
@@ -230,7 +236,7 @@ $id('codeForm').addEventListener('submit', async e => {
   btn.disabled = true;
   try {
     setPersist(emailCtx.remember);
-    setFlow({ mode: emailCtx.mode, via: 'email', name: emailCtx.name, program: emailCtx.program, remember: emailCtx.remember });
+    setFlow({ mode: emailCtx.mode, via: 'email', name: emailCtx.name, program: emailCtx.program, phone: emailCtx.phone, remember: emailCtx.remember });
     const { data, error } = await sb.auth.verifyOtp({ email: emailCtx.email, token: code, type: 'email' });
     if (error || !data || !data.user) throw error || new Error('verify');
     if (user && user.uid === data.user.id) await handleFlow();   // eyni hesab: hadisə təkrar işə düşməyə bilər
@@ -251,7 +257,7 @@ $id('googleBtn').addEventListener('click', async () => {
   const remember = $id('remember').checked && consentOk();
   try {
     setPersist(remember);
-    setFlow({ mode, via: 'google', program: $id('program').value, name: $id('emailForm').name.value.trim(), remember });
+    setFlow({ mode, via: 'google', program: $id('program').value, phone: $id('emailForm').phone.value.trim(), name: $id('emailForm').name.value.trim(), remember });
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
     if (error) throw error;
     return;                                                // brauzer Google səhifəsinə yönləndirilir
@@ -264,24 +270,33 @@ $id('googleBtn').addEventListener('click', async () => {
 });
 $id('confirmForm').addEventListener('submit', async e => {          // Google-dan sonra təsdiq addımı
   e.preventDefault();
-  const f = e.target, err = $id('confirmErr'), btn = $id('confirmBtn'), name = f.name.value.trim(), program = f.program.value; err.textContent = '';
+  const f = e.target, err = $id('confirmErr'), btn = $id('confirmBtn'), name = f.name.value.trim(), program = f.program.value, phone = f.phone.value.trim(); err.textContent = '';
   if (name.length < 3) return fail(err, 'Ad və soyadı daxil edin.', f.name);
   if (!program) return fail(err, 'İstiqaməti seçin.', f.program);
+  if (!phoneOk(phone)) return fail(err, 'Düzgün mobil nömrə daxil edin (məs. 050 123 45 67).', f.phone);
   btn.disabled = true;
-  try { await saveRegistration(name, program); applyRemember($id('remember').checked, name, program); clearFlow(); }
+  try { await saveRegistration(name, program, phone); applyRemember($id('remember').checked, name, program, phone); clearFlow(); }
   catch (x) { err.textContent = 'Müraciət göndərilmədi. Bir az sonra yenidən cəhd edin.'; }
   btn.disabled = false;
 });
 
 /* ---- Qeydiyyatın yazılması ---- */
-async function saveRegistration(name, program) {
-  const ins = await sb.from('registrations').insert({ full_name: name, email: user.email.toLowerCase(), program, user_id: user.uid });
+async function saveRegistration(name, program, phone) {
+  const row = { full_name: name, email: user.email.toLowerCase(), program, user_id: user.uid };
+  let ins = await sb.from('registrations').insert({ ...row, phone: phone || null });
+  if (ins.error && /phone|42703|PGRST204/i.test(ins.error.code + ' ' + ins.error.message)) ins = await sb.from('registrations').insert(row);   // phone sütunu hələ yoxdursa (supabase-contacts.sql)
   if (ins.error) throw ins.error;
-  if (name !== (profile && profile.fullName)) {
-    try { await sb.from('profiles').update({ full_name: name, updated_at: new Date().toISOString() }).eq('id', user.uid); await loadProfile(); } catch (_) {}
+  const upd = { updated_at: new Date().toISOString() };
+  if (name !== (profile && profile.fullName)) upd.full_name = name;
+  if (phone) upd.phone = phone;
+  if (Object.keys(upd).length > 1) {
+    try { let r = await sb.from('profiles').update(upd).eq('id', user.uid); if (r.error && upd.phone) { delete upd.phone; r = await sb.from('profiles').update(upd).eq('id', user.uid); } await loadProfile(); } catch (_) {}
   }
   renderAuth();
-  showDone(`Təşəkkür edirik, ${name.split(/\s+/)[0]}! E-poçt ünvanınız təsdiqləndi, komandamız tezliklə sizinlə əlaqə saxlayacaq.`);
+  /* Hazır mesaj əsas WhatsApp nömrəsinə: ayrıca pəncərədə avtomatik açılır, bloklanarsa düymə göstərilir */
+  const url = contacts().wa ? waUrl(waMessage({ name, phone, program, email: user.email })) : '';
+  let opened = false; if (url) { try { opened = !!window.open(url, '_blank', 'noopener'); } catch (_) {} }
+  showDone(`Təşəkkür edirik, ${name.split(/\s+/)[0]}! Məlumatlarınız qəbul olundu.` + (url ? (opened ? ' WhatsApp açıldı – hazır mesajı göndərin.' : ' Komandamızla əlaqə üçün aşağıdakı düyməyə basıb hazır mesajı göndərin.') : ' Komandamız tezliklə sizinlə əlaqə saxlayacaq.'), null, url);
 }
 async function handleFlow() {
   const fl = getFlow(); if (!fl) return;
@@ -303,7 +318,7 @@ async function handleFlow() {
       closeDialog(dlg()); toast('Xoş gəldiniz, ' + firstName() + '!'); return;
     }
     if (fl.via === 'email') {
-      clearFlow(); await saveRegistration(fl.name, fl.program); applyRemember(fl.remember, fl.name, fl.program); return;
+      clearFlow(); await saveRegistration(fl.name, fl.program, fl.phone); applyRemember(fl.remember, fl.name, fl.program, fl.phone); return;
     }
     setMode('register'); fillConfirm(fl); $id('remember').checked = !!fl.remember; syncRemember(); showStep(3);   // Google → təsdiq
     if (!dlg().open) openDialog(dlg());

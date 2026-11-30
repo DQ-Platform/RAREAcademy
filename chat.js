@@ -8,6 +8,9 @@
    ===================================================================== */
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-config.js';
 import { VAPID_PUBLIC_KEY, WHATSAPP, PHONE, TEL } from './chat-config.js';
+import { contacts } from './contacts.js';
+/* Əlaqə vasitələri admin paneldən gəlir (📞 Əlaqə); yoxdursa chat-config.js dəyərləri */
+const CT = () => { const c = contacts(); return { phone: c.phone || PHONE, tel: c.tel || TEL, wa: c.wa || WHATSAPP, email: c.email, phones: c.phones, emails: c.emails }; };
 
 const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
 const AVATAR = 'chat-avatar.png';
@@ -23,7 +26,7 @@ const FAQ = [
   { q: 'Qiymətlər necədir?', a: 'Qiymət istiqamətə və formata görə dəyişir. Ətraflı məlumat üçün bizə zəng edin və ya yazın.', act: ['call', 'ask'] },
   { q: 'Yalnız bir fənn seçmək olar?', a: 'Bəli. Məsələn, magistratura üzrə yalnız məntiq və ya yalnız ingilis dili üzrə hazırlaşmaq mümkündür.' },
   { q: 'Necə qoşulmaq olar?', a: '1. Saytda və ya telefonla müraciət edin.\n2. Ödənişsiz diaqnostik testdən keçin.\n3. Məsləhətçi ilə səviyyənizə uyğun qrup və qrafik seçin.\n4. İlk dərsə ödənişsiz sınaq dərsi kimi qatılın.\n5. Qeydiyyatdan sonra şəxsi kabinetiniz aktivləşir.', act: ['reg'] },
-  { q: 'Əlaqə məlumatları', a: `Telefon: ${PHONE}\nE-poçt: info@rareacademy.az\nÜnvan: Bakı, Azərbaycan`, act: ['call', 'ask'] },
+  { q: 'Əlaqə məlumatları', a: () => { const c = CT(); const ph = (c.phones.length ? c.phones.map(p => (p.label ? p.label + ': ' : '') + p.value) : [c.phone]).join(', '); const em = (c.emails.length ? c.emails.map(e => e.value) : [c.email]).filter(Boolean).join(', '); return `Telefon: ${ph}` + (em ? `\nE-poçt: ${em}` : '') + '\nÜnvan: Bakı, Azərbaycan'; }, act: ['call', 'wa', 'ask'] },
 ];
 const GREET = 'Salam! 👋 Mən RARE Academy köməkçisiyəm. Aşağıdakı suallardan birini seçin və ya öz sualınızı yazın — komandamıza çatdıraq.';
 const ACK_OFFLINE = 'Sorğunuz və sualınız qəbul edildi. Sizə geri dönüş ediləcək.';
@@ -103,7 +106,8 @@ function typing() { const r = mk('div', 'rc-m rc-bot'); r.append(Object.assign(m
 function actions(list) {
   const w = mk('div', 'rc-acts');
   list.forEach(a => {
-    if (a === 'call') w.append(Object.assign(mk('a', 'rc-act g', '📞 Zəng et'), { href: TEL }));
+    if (a === 'call') w.append(Object.assign(mk('a', 'rc-act g', '📞 Zəng et'), { href: CT().tel }));
+    if (a === 'wa') w.append(Object.assign(mk('a', 'rc-act', '💬 WhatsApp'), { href: `https://wa.me/${CT().wa}?text=${encodeURIComponent('Salam! RARE Academy ilə bağlı sualım var.')}`, target: '_blank', rel: 'noopener noreferrer' }));
     if (a === 'reg') { const b = mk('button', 'rc-act g', '✍️ Ödənişsiz sınaq dərsinə yazıl'); b.type = 'button'; b.dataset.a = 'reg'; w.append(b); }
     if (a === 'ask') { const b = mk('button', 'rc-act', '💬 Sualımı yazıram'); b.type = 'button'; b.dataset.a = 'ask'; w.append(b); }
   });
@@ -136,7 +140,7 @@ chips.addEventListener('click', async e => {
   asked.add(i); renderChips();
   bubble('me', f.q);
   const t = typing(); await new Promise(r => setTimeout(r, 650));
-  t.remove(); bubble('bot', f.a, { actions: f.act });
+  t.remove(); bubble('bot', typeof f.a === 'function' ? f.a() : f.a, { actions: f.act });
 });
 
 /* ---------- Admin statusu ---------- */
@@ -290,9 +294,9 @@ async function send(text) {
   btn.disabled = false; input.focus();
 }
 function fallback(text) {
-  const w = mk('a', 'rc-act g', '💬 WhatsApp ilə göndər'); w.href = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`; w.target = '_blank'; w.rel = 'noopener noreferrer';
+  const w = mk('a', 'rc-act g', '💬 WhatsApp ilə göndər'); w.href = `https://wa.me/${CT().wa}?text=${encodeURIComponent(text)}`; w.target = '_blank'; w.rel = 'noopener noreferrer';
   const row = bubble('bot', 'Çat xidməti hazırda əlçatmazdır. Sualınızı WhatsApp ilə göndərə və ya bizə zəng edə bilərsiniz:', {});
-  const a = mk('div', 'rc-acts'); a.append(w, Object.assign(mk('a', 'rc-act', '📞 ' + PHONE), { href: TEL })); $('.rc-b', row).append(a);
+  const a = mk('div', 'rc-acts'); a.append(w, Object.assign(mk('a', 'rc-act', '📞 ' + CT().phone), { href: CT().tel })); $('.rc-b', row).append(a);
 }
 
 /* ---------- Bildiriş kartı ---------- */

@@ -13,7 +13,7 @@ const h = (tag, a = {}, ...kids) => {
 const STATUS = { new: 'Yeni', contacted: 'Əlaqə saxlanıldı', enrolled: 'Qəbul olundu', rejected: 'Ləğv edildi' };
 const SEC = { home: 'Ana bölmə', programs: 'İstiqamətlər', how: 'Necə işləyir', exam: 'Sınaqlar', why: 'Niyə RARE Academy?', contact: 'Əlaqə və footer', page: 'Digər' };
 const TAGN = { h2: 'Başlıq', h3: 'Alt başlıq', h4: 'Kiçik başlıq', p: 'Mətn', small: 'Qısa mətn' };
-const TITLES = { dash: 'İdarə paneli', regs: 'Müraciətlər', users: 'İstifadəçilər', subs: 'Abunəçilər', site: 'Sayt idarəsi', chat: 'Çat (sual-cavab)', results: 'Nəticələr (məzunlar)' };
+const TITLES = { dash: 'İdarə paneli', regs: 'Müraciətlər', users: 'İstifadəçilər', subs: 'Abunəçilər', site: 'Sayt idarəsi', chat: 'Çat (sual-cavab)', results: 'Nəticələr (məzunlar)', contacts: 'Əlaqə vasitələri' };
 const SLIDE_DEF = ['Gələcəyini\n*bizimlə qur!*', 'Sınaqlarla *hazırlığını*\nreal imtahan formatında yoxla', 'Peşəkar müəllimlərlə\n*uğura* birlikdə!'];
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -93,7 +93,7 @@ else {
     $('#gate').hidden = true; $('#app').hidden = false;
     $('#roleBadge').textContent = isCeo() ? 'CEO' : 'Admin'; $('#meMail').textContent = u.email;
     await loadAll();
-    try { (await import('./admin-chat.js')).start(sb, u); } catch (e) { console.error('[admin] çat modulu yüklənmədi', e); }
+    try { (await import('./admin-chat.js')).start(sb, u); (await import('./admin-contacts.js')).start(sb); } catch (e) { console.error('[admin] çat modulu yüklənmədi', e); }
   }
   let chain = Promise.resolve();
   sb.auth.onAuthStateChange((ev, session) => {
@@ -111,7 +111,7 @@ else {
         cnt('registrations'), cnt('profiles'), cnt('newsletter')]);
       res.forEach(r => { if (r.error) throw r.error; });
       const [rs, us, ss, ad, st, cR, cU, cS] = res;
-      S.regs = rs.data.map(r => ({ id: r.id, fullName: r.full_name, email: r.email, program: r.program, status: r.status, note: r.note || '', userId: r.user_id, _t: tm(r.created_at) }));
+      S.regs = rs.data.map(r => ({ id: r.id, fullName: r.full_name, email: r.email, phone: r.phone || '', program: r.program, status: r.status, note: r.note || '', userId: r.user_id, _t: tm(r.created_at) }));
       S.users = us.data.map(u => ({ id: u.id, fullName: u.full_name, email: u.email, phone: u.phone, _t: tm(u.created_at) }));
       S.subs = ss.data.map(x => ({ id: x.email, email: x.email, _t: tm(x.created_at) }));
       S.admins = new Map(ad.data.map(x => [x.user_id, x]));
@@ -168,10 +168,10 @@ else {
   function renderRegs() {
     const q = $('#rQ').value.trim().toLowerCase(), st = $('#rS').value, pg = $('#rP').value;
     const list = S.regs.filter(r => (!st || r.status === st) && (!pg || r.program === pg) &&
-      (!q || [r.fullName, r.email, r.program, r.note].join(' ').toLowerCase().includes(q)));
+      (!q || [r.fullName, r.email, r.phone, r.program, r.note].join(' ').toLowerCase().includes(q)));
     S.regsView = list;
     const trs = list.map(r => h('tr', {},
-      h('td', { class: 'mut' }, fmtDT(r._t)), h('td', {}, h('b', {}, r.fullName)), h('td', {}, r.email), h('td', {}, r.program),
+      h('td', { class: 'mut' }, fmtDT(r._t)), h('td', {}, h('b', {}, r.fullName)), h('td', {}, r.email), h('td', {}, r.phone ? h('a', { href: 'tel:+' + String(r.phone).replace(/\D/g, '').replace(/^0/, '994') }, r.phone) : '—'), h('td', {}, r.program),
       h('td', {}, (() => { const s = h('select', { onchange: async e => {
         try { await mut(sb.from('registrations').update({ status: e.target.value, updated_at: nowIso() }).eq('id', r.id)); r.status = e.target.value; renderDash(); toast('Status yeniləndi.'); }
         catch (x) { e.target.value = r.status; toast('Yenilənmədi.'); } } },
@@ -182,12 +182,12 @@ else {
       h('td', {}, h('button', { class: 'btn red sm', type: 'button', onclick: async () => {
         if (!confirm(`“${r.fullName}” müraciəti silinsin?`)) return;
         try { await mut(sb.from('registrations').delete().eq('id', r.id)); S.regs = S.regs.filter(x => x !== r); S.counts.regs--; renderAll(); toast('Silindi.'); } catch (x) { toast('Silinmədi.'); } } }, 'Sil'))));
-    $('#regsT').replaceChildren(table(['Tarix', 'Ad soyad', 'Gmail', 'İstiqamət', 'Status', 'Qeyd', ''], trs, 'Müraciət tapılmadı.'));
+    $('#regsT').replaceChildren(table(['Tarix', 'Ad soyad', 'Gmail', 'Telefon', 'İstiqamət', 'Status', 'Qeyd', ''], trs, 'Müraciət tapılmadı.'));
   }
   $('#rS').replaceChildren(h('option', { value: '' }, 'Bütün statuslar'), ...Object.entries(STATUS).map(([k, l]) => h('option', { value: k }, l)));
   ['rQ', 'rS', 'rP'].forEach(i => $('#' + i).addEventListener('input', renderRegs));
-  $('#rCsv').onclick = () => csv('muracietler.csv', ['Tarix', 'Ad soyad', 'Gmail', 'İstiqamət', 'Status', 'Qeyd'],
-    (S.regsView || S.regs).map(r => [fmtDT(r._t), r.fullName, r.email, r.program, STATUS[r.status] || r.status, r.note || '']));
+  $('#rCsv').onclick = () => csv('muracietler.csv', ['Tarix', 'Ad soyad', 'Gmail', 'Telefon', 'İstiqamət', 'Status', 'Qeyd'],
+    (S.regsView || S.regs).map(r => [fmtDT(r._t), r.fullName, r.email, r.phone || '', r.program, STATUS[r.status] || r.status, r.note || '']));
 
   /* ---------- İstifadəçilər ---------- */
   const roleOf = u => (u.email || '').toLowerCase() === CEO_EMAIL ? 'ceo' : S.admins.has(u.id) ? 'admin' : 'student';
@@ -228,7 +228,7 @@ else {
   const val = id => $('#' + id).value.trim();
   function fillSite() {
     const s = S.settings;
-    ['phone', 'whatsapp', 'email', 'telegramUrl', 'youtubeUrl', 'instagramUrl', 'examUrl', 'videoUrl'].forEach(k => { $('#s_' + k).value = s[k] || ''; });
+    ['telegramUrl', 'youtubeUrl', 'instagramUrl', 'examUrl', 'videoUrl'].forEach(k => { $('#s_' + k).value = s[k] || ''; });
     $('#s_annOn').checked = !!(s.announcement && s.announcement.on); $('#s_annText').value = (s.announcement && s.announcement.text) || '';
     $('#s_regOpen').checked = s.registrationOpen !== false; $('#s_programs').value = (s.programs || []).join('\n');
     if (!$('#slidesF').children.length) $('#slidesF').replaceChildren(...[0, 1, 2].flatMap(i => [
@@ -237,7 +237,8 @@ else {
     [0, 1, 2].forEach(i => { const x = (s.slides || [])[i] || {}; $('#s_t' + i).value = x.t || ''; $('#s_s' + i).value = x.s || ''; });
   }
   async function saveSettings(obj, ok) {
-    try { const merged = { ...S.settings, ...obj }; chk(await sb.from('site').upsert({ doc: 'settings', data: merged, updated_at: nowIso() }, { onConflict: 'doc' })); S.settings = merged; toast(ok); }
+    try { const cur = await sb.from('site').select('data').eq('doc', 'settings').maybeSingle(); if (cur.data && cur.data.data) S.settings = cur.data.data;   // başqa bölmədə (Əlaqə) saxlanmış sahələr silinməsin
+      const merged = { ...S.settings, ...obj }; chk(await sb.from('site').upsert({ doc: 'settings', data: merged, updated_at: nowIso() }, { onConflict: 'doc' })); S.settings = merged; toast(ok); }
     catch (e) { toast('Saxlamaq alınmadı: ' + (e.code || '')); }
   }
   async function loadTexts() {
@@ -263,7 +264,7 @@ else {
   $$('[data-save]').forEach(b => b.onclick = async () => {
     const k = b.dataset.save;
     if (k === 'contact') {
-      const o = {}; ['phone', 'whatsapp', 'email', 'telegramUrl', 'youtubeUrl', 'instagramUrl', 'examUrl', 'videoUrl'].forEach(x => { o[x] = val('s_' + x); });
+      const o = {}; ['telegramUrl', 'youtubeUrl', 'instagramUrl', 'examUrl', 'videoUrl'].forEach(x => { o[x] = val('s_' + x); });
       if (![o.telegramUrl, o.youtubeUrl, o.instagramUrl, o.examUrl, o.videoUrl].every(okUrl)) return toast('Linklər http:// və ya https:// ilə başlamalıdır.');
       saveSettings(o, 'Əlaqə məlumatları saxlanıldı.');
     } else if (k === 'reg') {

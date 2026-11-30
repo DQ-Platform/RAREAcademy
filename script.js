@@ -125,7 +125,7 @@ async function submitData(subject, fields) {
     return 'sent';
   }
   const body = Object.entries(fields).map(([k, v]) => `${k}: ${v}`).join('\n');
-  if (!CONFIG.contactEmail) {
+  if (CONFIG.whatsappNumber || !CONFIG.contactEmail) {
     window.open(`https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(subject + '\n' + body)}`, '_blank', 'noopener');
     return 'whatsapp';
   }

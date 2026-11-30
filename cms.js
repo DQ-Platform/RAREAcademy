@@ -1,6 +1,7 @@
 import { collect, applyEdits } from './edits.js';
 import * as P from './programs.js';
 import { renderResults } from './results.js';
+import { applyContacts } from './contacts.js';
 /* Admin panelində edilən dəyişiklikləri (Supabase: site cədvəli – settings, content) sayta tətbiq edir. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTitle = s => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\r?\n/g, '<br>');
@@ -18,15 +19,8 @@ export async function applySite(sb) {
 
     document.querySelectorAll('[data-cms]').forEach(n => { const v = ct[n.dataset.cms]; if (typeof v === 'string' && v.trim()) n.textContent = v; });
 
-    if (typeof CONFIG !== 'undefined') {
-      if (okUrl(st.videoUrl)) CONFIG.videoUrl = st.videoUrl;
-      if (st.email) CONFIG.contactEmail = st.email;
-      if (st.whatsapp) CONFIG.whatsappNumber = String(st.whatsapp).replace(/\D/g, '');
-    }
-    if (st.phone && telHref(st.phone)) document.querySelectorAll('a[href^="tel:"]').forEach(a => {
-      a.href = telHref(st.phone);
-      const t = [...a.childNodes].reverse().find(x => x.nodeType === 3 && x.textContent.trim()); if (t) t.textContent = st.phone;
-    });
+    if (typeof CONFIG !== 'undefined' && okUrl(st.videoUrl)) CONFIG.videoUrl = st.videoUrl;
+    applyContacts(st);                                  // telefon / WhatsApp / e-poçt (admin: 📞 Əlaqə)
 
     const links = { telegram: st.telegramUrl, youtube: st.youtubeUrl, instagram: st.instagramUrl, exam: st.examUrl };
     document.querySelectorAll('[data-link]').forEach(a => { const u = links[a.dataset.link]; if (okUrl(u)) { a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; } });
