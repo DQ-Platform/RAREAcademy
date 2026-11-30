@@ -19,7 +19,29 @@ export function seedFromDom() {
   }));
   return seed;
 }
-export function setList(list) { state.list = Array.isArray(list) && list.length ? list : seedFromDom().map(p => ({ ...p })); }
+
+/* Sayt mətnləri (Rare_Academy_Sayt_Metnleri.pdf): admin hələ ətraflı məlumat yazmayıbsa, bu standart mətnlər göstərilir.
+   Admin redaktorunda yazılan mətn həmişə bunlardan üstündür. */
+const DEFAULTS = {
+  "Dövlət qulluğu": { sub: "Dövlət qulluğu imtahanına test və müsahibə mərhələsi daxil olmaqla tam hazırlıq.", info: [{ h: "Proqram haqqında", t: "Dövlət orqanlarında karyera qurmaq istəyənlər üçün proqram. Hazırlıq test imtahanının bütün bloklarını əhatə edir: qanunvericilik, məntiq, Azərbaycan dili və informatika. Test mərhələsindən sonra müsahibəyə hazırlıq dərsləri keçirilir: Konstitusiya, \"Dövlət qulluğu haqqında\" Qanun və etik davranış qaydaları üzrə sual-cavab məşqləri." }, { h: "Kimlər üçündür", t: "Ali təhsilli, dövlət qulluğuna ilk dəfə müraciət edən və ya sertifikatını yeniləmək istəyən namizədlər." }] },
+  "Magistratura": { sub: "Məntiq, informatika və xarici dil üzrə magistratura imtahanına peşəkar hazırlıq.", info: [{ h: "Proqram haqqında", t: "Magistratura imtahanı 3 saat 30 dəqiqə davam edir: məntiq, informatika və xarici dil üzrə 95 test və xarici dildə esse, cəmi 100 bal. Proqram hər üç fənni əhatə edir, esse yazma üzrə ayrıca məşqlər keçirilir. 3 fənn üzrə kompleks paket və ya seçilmiş fənn üzrə fərdi/qrup hazırlıq mümkündür. Vaxt idarəetməsi və mürəkkəb sual tiplərinin qısa həll yolları əsas diqqətdədir." }, { h: "Kimlər üçündür", t: "Bakalavrı bitirmiş və ya son kursda oxuyan tələbələr." }] },
+  "Abituriyent": { sub: "Buraxılış və ali məktəbə qəbul imtahanlarına ixtisas qrupları üzrə hazırlıq.", info: [{ h: "Proqram haqqında", t: "Proqram buraxılış imtahanını (I mərhələ) və ixtisas qrupları üzrə qəbul imtahanını (II mərhələ) əhatə edir. Tələbə seçdiyi qrupa uyğun fənlər üzrə hazırlaşır, müntəzəm sınaqlarla balını izləyir. Valideynlərə aylıq inkişaf hesabatı göndərilir." }, { h: "Kimlər üçündür", t: "IX–XI sinif şagirdləri və əvvəlki illərin məzunları." }] },
+  "Miqrasiya": { sub: "Dövlət Miqrasiya Xidmətinə qəbul imtahanına hazırlıq və sınaqlar.", info: [{ h: "Proqram haqqında", t: "Hazırlıq Dövlət Miqrasiya Xidmətinin rəsmi test proqramı əsasında qurulur: Azərbaycan dili, məntiq, kompüter bilikləri və miqrasiya qanunvericiliyi. Qanunvericilik bloku Miqrasiya Məcəlləsi və əlaqəli qanunlar üzrə mövzu-mövzu keçilir." }, { h: "Kimlər üçündür", t: "Miqrasiya orqanlarında işləmək istəyən namizədlər." }] },
+  "Gömrük hazırlığı": { sub: "Gömrük orqanlarına qəbul imtahanına keyfiyyətli hazırlıq.", info: [{ h: "Proqram haqqında", t: "Dövlət Gömrük Komitəsinə qəbul üçün elan olunan imtahan proqramına uyğun hazırlıq. Gömrük Məcəlləsi və əlaqəli qanunvericilik, məntiq və ümumi bilik blokları üzrə dərslər, real imtahan formatında sınaqlar." }, { h: "Kimlər üçündür", t: "Gömrük orqanlarında xidmət etmək istəyən namizədlər." }] },
+  "İcra məmuru": { sub: "Dövlət icra məmuru müsabiqəsinə test və söhbət mərhələsi üzrə hazırlıq.", info: [{ h: "Proqram haqqında", t: "Ədliyyə Nazirliyinin müsabiqəsi test imtahanından və söhbət mərhələsindən ibarətdir. Hazırlıq Konstitusiya, \"Dövlət icra məmurları haqqında\" və \"İcra haqqında\" qanunlar daxil olmaqla rəsmi siyahıdakı normativ aktları əhatə edir. Əlavə olaraq məntiq, ümumi bilik və söhbət mərhələsi üçün müsahibə məşqləri keçirilir." }, { h: "Kimlər üçündür", t: "Ali təhsilli, icra məmuru vəzifəsinə müraciət etmək istəyən namizədlər." }] },
+  "Səfərbərlik": { sub: "Səfərbərlik xidmətinə qəbul imtahanına hazırlıq və sınaqlar.", info: [{ h: "Proqram haqqında", t: "Səfərbərlik və Hərbi Xidmətə Çağırış üzrə Dövlət Xidmətinə qəbul üçün elan olunan imtahan proqramına uyğun hazırlıq. Qanunvericilik, məntiq və ümumi bilik üzrə dərslər, real imtahan formatında sınaqlar." }, { h: "Kimlər üçündür", t: "Bu xidmətdə işləmək istəyən namizədlər." }] },
+  "Xarici dillər": { sub: "İngilis, rus və alman dilləri — sıfırdan sərbəst danışığa qədər.", info: [{ h: "Proqram haqqında", t: "Dərslər səviyyəyə görə qruplaşdırılır (A1–C1). Qrammatika və lüğət ehtiyatı ilə yanaşı, danışıq, dinləyib-anlama və yazı bacarıqları üzrə işlənilir. İmtahan məqsədli (magistratura, dövlət qulluğu, IELTS) və ümumi danışıq kursları ayrıca təqdim olunur." }, { h: "Kimlər üçündür", t: "Məktəblilər, tələbələr və iş üçün dil öyrənən böyüklər." }] },
+  "Şahmat dərsləri": { sub: "Məntiqi təfəkkürü və diqqəti inkişaf etdirən şahmat dərsləri.", info: [{ h: "Proqram haqqında", t: "Başlanğıc, orta və irəli səviyyələr üzrə qruplar. Proqram açılışlar, taktika, endşpil və oyun analizini əhatə edir. Daxili turnirlər tələbələrin inkişafını ölçməyə imkan verir." }, { h: "Kimlər üçündür", t: "Uşaqlar və böyüklər." }] }
+};
+const OLD_SUBS = new Set(["Uğurlu karyera üçün hazırlıq", "Vətənə xidmətə hazırlıq", "Qanunla peşəkar hazırlıq", "Beynəlxalq imkanlar üçün hazırlıq", "Ali təhsil üçün hazırlıq", "Peşəkar bilik, uğurlu karyera", "Rus, Alman və İngilis dili", "Strategiya və məntiq"]);
+const withDefaults = p => {
+  const d = DEFAULTS[p.title]; if (!d) return p;
+  const q = { ...p };
+  if (!String(q.sub || '').trim() || OLD_SUBS.has(q.sub)) q.sub = d.sub;
+  if (!(q.info || []).some(b => (b.h || '').trim() || (b.t || '').trim())) q.info = d.info.map(b => ({ ...b }));
+  return q;
+};
+export function setList(list) { state.list = (Array.isArray(list) && list.length ? list : seedFromDom().map(p => ({ ...p }))).map(withDefaults); }
 
 export function renderCards() {
   const ul = document.querySelector('.cards'); if (!ul) return;

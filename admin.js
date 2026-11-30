@@ -13,8 +13,8 @@ const h = (tag, a = {}, ...kids) => {
 const STATUS = { new: 'Yeni', contacted: 'Əlaqə saxlanıldı', enrolled: 'Qəbul olundu', rejected: 'Ləğv edildi' };
 const SEC = { home: 'Ana bölmə', programs: 'İstiqamətlər', how: 'Necə işləyir', exam: 'Sınaqlar', why: 'Niyə RARE Academy?', contact: 'Əlaqə və footer', page: 'Digər' };
 const TAGN = { h2: 'Başlıq', h3: 'Alt başlıq', h4: 'Kiçik başlıq', p: 'Mətn', small: 'Qısa mətn' };
-const TITLES = { dash: 'İdarə paneli', regs: 'Müraciətlər', users: 'İstifadəçilər', subs: 'Abunəçilər', site: 'Sayt idarəsi' };
-const SLIDE_DEF = ['Biliklə daha güclü,\nhədəflərə *daha yaxın!*', 'Sınaqlarla *hazırlığını*\nreal imtahan formatında yoxla', 'Peşəkar müəllimlərlə\n*uğura* birlikdə!'];
+const TITLES = { dash: 'İdarə paneli', regs: 'Müraciətlər', users: 'İstifadəçilər', subs: 'Abunəçilər', site: 'Sayt idarəsi', chat: 'Çat (sual-cavab)', results: 'Nəticələr (məzunlar)' };
+const SLIDE_DEF = ['Gələcəyini\n*bizimlə qur!*', 'Sınaqlarla *hazırlığını*\nreal imtahan formatında yoxla', 'Peşəkar müəllimlərlə\n*uğura* birlikdə!'];
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fmtDT = d => d ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '—';
@@ -93,6 +93,7 @@ else {
     $('#gate').hidden = true; $('#app').hidden = false;
     $('#roleBadge').textContent = isCeo() ? 'CEO' : 'Admin'; $('#meMail').textContent = u.email;
     await loadAll();
+    try { (await import('./admin-chat.js')).start(sb, u); } catch (e) { console.error('[admin] çat modulu yüklənmədi', e); }
   }
   let chain = Promise.resolve();
   sb.auth.onAuthStateChange((ev, session) => {
@@ -129,6 +130,7 @@ else {
     $$('.nv').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('#pageTitle').textContent = TITLES[tab]; $('#side').classList.remove('open');
     if (tab === 'site') loadTexts();
+    const sec = $('#tab-' + tab); if (sec) sec.dispatchEvent(new Event('rare:show'));
   }
   $$('.nv').forEach(b => b.onclick = () => go(b.dataset.tab));
   $('#menuBtn').onclick = () => $('#side').classList.toggle('open');

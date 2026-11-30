@@ -4,6 +4,9 @@ const TEXT_SEL = '.topbar a, .nav .menu a, .nav .menu .dd>button, main h1, main 
 const SKIP = '#slideTitle, #slideText, #acctMenu, #acctIn, #adminLi, #year, #timer, #newsMsg, dialog, .cards, .annc, [data-ui], script, style, .sub, .progress, .totop';
 const IMG_SEL = '.nav img, main img, footer img, .hero-bg';
 const ALLOWED = new Set(['EM', 'BR', 'B', 'STRONG', 'I']);
+/* Mətn açarları (e0, e1…) səhifədəki sıraya görə yaranır. Səhifə quruluşu dəyişəndə versiyanı artırın:
+   köhnə versiyalı mətn redaktələri yeni səhifəyə səhv elementə düşməsin deyə tətbiq edilmir (şəkillər dəyişmir). */
+export const EDITS_VERSION = 2;
 
 export const hasOwnText = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
 
@@ -56,7 +59,9 @@ export function applyOne(el, kind, v) {
 export function applyEdits(ed) {
   if (!ed || typeof ed !== 'object') return;
   const { texts, imgs } = collect();
+  const textsOk = ed.v === EDITS_VERSION;
   texts.forEach(({ key, el }) => {
+    if (!textsOk) return;
     if (ed.x && ed.x[key]) { el.remove(); return; }
     if (ed.h && typeof ed.h[key] === 'string') applyOne(el, 'h', ed.h[key]);
     else if (ed.t && typeof ed.t[key] === 'string') applyOne(el, 't', ed.t[key]);

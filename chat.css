@@ -1,0 +1,99 @@
+/* RARE Academy – sağ aşağı çatbot (sual-cavab). Rənglər: sapphire #0042AC, dəniz #00D3FB, neon yaşıl #83FD80, tünd #0A1A3A */
+.rc{--rc-lift:0px;position:fixed;right:20px;bottom:calc(20px + var(--rc-lift));z-index:260;font-family:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;color:#0A1A3A;transition:bottom .4s cubic-bezier(.2,.8,.2,1)}
+body:has(#cookieBar.show) .rc{--rc-lift:96px}
+.rc *{box-sizing:border-box}
+.rc [hidden]{display:none!important}
+:where(.rc) button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+
+/* Açma düyməsi */
+.rc-launch{position:relative;display:block;width:64px;height:64px;border-radius:50%;padding:0;background:#fff;box-shadow:0 12px 32px #0042AC66,0 2px 8px #0a1a3a33;transition:transform .25s}
+.rc-launch:hover{transform:translateY(-3px) scale(1.04)}
+.rc-launch:focus-visible{outline:3px solid #83FD80;outline-offset:3px}
+.rc-launch>img{display:block;width:100%;height:100%;border-radius:50%}
+.rc-launch:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #00D3FB;opacity:0;animation:rcPulse 2.6s ease-out infinite}
+.rc.open .rc-launch:before{animation:none}
+@keyframes rcPulse{0%{transform:scale(.9);opacity:.8}70%,100%{transform:scale(1.35);opacity:0}}
+.rc-dot{position:absolute;right:2px;bottom:3px;width:15px;height:15px;border-radius:50%;background:#9aa7c2;border:2.5px solid #fff}
+.rc.on .rc-dot{background:#2fd45a;box-shadow:0 0 0 0 #2fd45a88;animation:rcOn 2s infinite}
+@keyframes rcOn{70%{box-shadow:0 0 0 7px #2fd45a00}100%{box-shadow:0 0 0 0 #2fd45a00}}
+.rc-badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e53935;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid #fff}
+.rc-tip{position:absolute;right:76px;bottom:12px;width:max-content;max-width:min(240px,calc(100vw - 120px));background:#fff;border-radius:16px 16px 4px 16px;padding:11px 34px 11px 14px;font-size:14.5px;font-weight:500;line-height:1.35;box-shadow:0 12px 34px #0a1a3a30;animation:rcIn .4s both;cursor:pointer}
+.rc-tip button{position:absolute;top:4px;right:6px;width:24px;height:24px;border-radius:50%;color:#6a7aa0;font-size:18px;line-height:1}
+@keyframes rcIn{from{opacity:0;transform:translateY(8px)}}
+
+/* Pəncərə */
+.rc-panel{position:absolute;right:0;bottom:80px;width:384px;height:min(620px,calc(100dvh - 130px - var(--rc-lift)));display:flex;flex-direction:column;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 28px 80px #0a1a3a55,0 2px 10px #0a1a3a22;transform-origin:bottom right;animation:rcPop .28s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes rcPop{from{opacity:0;transform:translateY(14px) scale(.92)}}
+.rc-head{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;background:radial-gradient(circle at 90% -20%,#00D3FB55,transparent 55%),linear-gradient(135deg,#0042AC,#0A1A3A);color:#fff;flex:none}
+.rc-av{width:46px;height:46px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #ffffff55}
+.rc-head b{display:block;font-size:17px;line-height:1.2}
+.rc-state{display:flex;align-items:center;gap:6px;font-size:12.5px;opacity:.92;margin-top:2px}
+.rc-state i{width:8px;height:8px;border-radius:50%;background:#9aa7c2;flex:none}
+.rc.on .rc-state i{background:#83FD80;box-shadow:0 0 8px #83FD80}
+.rc-hb{margin-left:auto;display:flex;gap:2px}
+.rc-hb button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;transition:.2s}
+.rc-hb button:hover{background:#ffffff26}.rc-hb svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rc-hb .rc-bell.act{color:#83FD80}.rc-hb .rc-bell.act svg{fill:#83FD8044}
+
+/* Mesajlar */
+.rc-body{flex:1;overflow-y:auto;padding:16px 14px 8px;background:#F4F7FC;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;overscroll-behavior:contain}
+.rc-sep{align-self:center;font-size:12px;color:#7a8bb0;background:#e6edfa;border-radius:20px;padding:2px 12px}
+.rc-m{display:flex;align-items:flex-end;gap:8px;max-width:92%;animation:rcIn .25s both}
+.rc-m.rc-me{align-self:flex-end;flex-direction:row-reverse}
+.rc-mini{width:28px;height:28px;border-radius:50%;flex:none}
+.rc-b{position:relative;padding:10px 13px;border-radius:16px 16px 16px 4px;background:#fff;border:1px solid #dde7f7;font-size:15px;line-height:1.5;word-break:break-word;box-shadow:0 2px 8px #0042AC0d}
+.rc-me .rc-b{background:linear-gradient(135deg,#0042AC,#0a55d0);color:#fff;border:0;border-radius:16px 16px 4px 16px}
+.rc-admin .rc-b{border-left:3px solid #83FD80}
+.rc-who{display:block;font-size:11.5px;font-weight:700;color:#0042AC;margin-bottom:2px;letter-spacing:.02em}
+.rc-b time{display:block;font-size:11px;opacity:.6;margin-top:3px;text-align:right}
+.rc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.rc-act{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:20px;background:#EAF2FF;color:#0042AC;font-size:13.5px;font-weight:600;text-decoration:none;transition:.2s}
+.rc-act:hover{background:#0042AC;color:#fff}
+.rc-act.g{background:linear-gradient(135deg,#83FD80,#5CF0B0);color:#0A1A3A}
+.rc-typing{display:inline-flex;gap:4px;padding:13px 14px}
+.rc-typing i{width:7px;height:7px;border-radius:50%;background:#9bb0d8;animation:rcDot 1.1s infinite}
+.rc-typing i:nth-child(2){animation-delay:.15s}.rc-typing i:nth-child(3){animation-delay:.3s}
+@keyframes rcDot{30%{transform:translateY(-5px);background:#0042AC}}
+.rc-sys{align-self:center;max-width:90%;text-align:center;font-size:13px;color:#5a6c92;background:#e9f0fc;border-radius:12px;padding:7px 12px;line-height:1.4}
+
+/* Hazır suallar */
+.rc-chips{flex:none;max-height:168px;overflow-y:auto;padding:10px 12px 8px;background:#fff;border-top:1px solid #e3ecfa}
+.rc-chips p{margin:0 0 7px;font-size:12.5px;color:#7a8bb0;font-weight:600}
+.rc-chips div{display:flex;flex-wrap:wrap;gap:7px}
+.rc-chip{padding:8px 13px;border-radius:20px;border:1.5px solid #0042AC;color:#0042AC;font-size:13.5px;font-weight:600;line-height:1.25;text-align:left;transition:.2s;background:#fff}
+.rc-chip:hover,.rc-chip:focus-visible{background:#0042AC;color:#fff}
+.rc-chip.more,.rc-chip.own{border-style:dashed}
+.rc-chip.own{background:#EAF2FF}
+
+/* Yazı sahəsi */
+.rc-form{flex:none;display:flex;gap:8px;padding:10px 12px 12px;background:#fff;border-top:1px solid #e3ecfa}
+.rc-form input{flex:1;min-width:0;border:1.5px solid #cfdcf3;border-radius:24px;padding:11px 16px;font:inherit;font-size:15px;color:#0A1A3A;background:#F4F7FC;transition:.2s}
+.rc-form input:focus{outline:0;border-color:#0042AC;background:#fff;box-shadow:0 0 0 3px #0042AC22}
+.rc-send{width:44px;height:44px;flex:none;border-radius:50%;background:linear-gradient(135deg,#0042AC,#00D3FB);color:#fff;display:grid;place-items:center;transition:.2s}
+.rc-send:hover{transform:scale(1.07)}.rc-send:disabled{opacity:.5;transform:none}
+.rc-send svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Bildiriş kartı */
+.rc-card{align-self:stretch;background:#fff;border:1.5px solid #cfe0ff;border-radius:16px;padding:14px;display:grid;gap:10px;box-shadow:0 6px 20px #0042AC14}
+.rc-card h4{margin:0;font-size:15px;display:flex;align-items:center;gap:8px;color:#0A1A3A}
+.rc-card p{margin:0;font-size:13px;color:#5a6c92;line-height:1.45}
+.rc-card input[type=text]{width:100%;border:1.5px solid #cfdcf3;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:#F4F7FC}
+.rc-card input[type=text]:focus{outline:0;border-color:#0042AC;background:#fff}
+.rc-sw{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14.5px;cursor:pointer;user-select:none}
+.rc-sw input{position:absolute;opacity:0;pointer-events:none}
+.rc-sw span{position:relative;width:46px;height:26px;border-radius:13px;background:#c4d1ea;transition:.25s;flex:none}
+.rc-sw span:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0003;transition:.25s}
+.rc-sw input:checked+span{background:#0042AC}.rc-sw input:checked+span:after{transform:translateX(20px)}
+.rc-sw input:focus-visible+span{outline:3px solid #83FD80;outline-offset:2px}
+.rc-st{font-size:13px;font-weight:600;color:#0a7a3a;min-height:1.1em}.rc-st.bad{color:#c62828}
+.rc-card .rc-save{justify-self:start;padding:8px 16px;border-radius:20px;background:#0042AC;color:#fff;font-weight:600;font-size:13.5px}
+
+@media(max-width:520px){
+  .rc{right:14px;bottom:calc(14px + var(--rc-lift))}
+  body:has(#cookieBar.show) .rc{--rc-lift:190px}
+  .rc.open{inset:0;right:0;bottom:0}
+  .rc.open .rc-launch,.rc.open .rc-tip{display:none}
+  .rc-panel{position:fixed;inset:0;width:100%;height:100dvh;border-radius:0;bottom:0}
+  .rc-b{font-size:15.5px}
+}
+@media(prefers-reduced-motion:reduce){.rc *,.rc *:before{animation:none!important;transition:none!important}}

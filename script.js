@@ -31,7 +31,7 @@ $$('[data-link]').forEach(a => {
 
 /* Slayder */
 const slides = [
-  ['Biliklə daha güclü,<br>hədəflərə <em>daha yaxın!</em>', 'Peşəkar tədris, innovativ yanaşma və uğura aparan düzgün istiqamət – hamısı bir platformada!'],
+  ['Gələcəyini<br><em>bizimlə qur!</em>', 'Dövlət qulluğundan magistraturaya qədər 9 istiqamətdə real imtahan formatında hazırlıq. Peşəkar müəllimlər, müntəzəm sınaqlar və fərdi inkişaf planı.'],
   ['Sınaqlarla <em>hazırlığını</em><br>real imtahan formatında yoxla', 'Hər mövzu üzrə təhlil, nəticə və fərdi inkişaf planı.'],
   ['Peşəkar müəllimlərlə<br><em>uğura</em> birlikdə!', 'Dövlət qulluğundan magistraturaya qədər 9 istiqamət.']
 ];

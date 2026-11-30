@@ -1,5 +1,6 @@
 import { collect, applyEdits } from './edits.js';
 import * as P from './programs.js';
+import { renderResults } from './results.js';
 /* Admin panelində edilən dəyişiklikləri (Supabase: site cədvəli – settings, content) sayta tətbiq edir. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTitle = s => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\r?\n/g, '<br>');
@@ -53,6 +54,7 @@ export async function applySite(sb) {
       const sd = P.seedFromDom(); pl = st.programs.map(x => String(x).trim()).filter(Boolean).map(t => sd.find(d => d.title === t) || { id: P.newId(), title: t, sub: '', icon: 'book', info: [] });
     }
     P.setList(pl); P.renderAll(); P.bind();
+    renderResults(m.results);
 
     const an = st.announcement;
     if (an && an.on && String(an.text || '').trim() && !sessionStorage.getItem('rare_annc_x')) {

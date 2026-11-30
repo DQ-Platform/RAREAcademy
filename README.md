@@ -20,3 +20,8 @@ Statik sayt (HTML + CSS + JS), build tələb olunmur. **Render:** New > Static S
 - Admin rejimində: mətnə, şəkilə (hero fonu, loqo), slayd mətninə və kartlara **iki dəfə toxunun/klikləyin** → redaktə; Enter/✓ saxlayır, Esc ləğv edir, ↺ standarta qaytarır, 🗑 silir.
 - İstiqamətlər: kart üzərində ◀ ▶ (sıra), ✎ (məlumat), ✕ (sil), **"＋ İstiqamət əlavə et"**; karta basanda açılan pəncərədə ad, ikon və istənilən sayda "Müddət / Qiymət / ..." məlumat blokları əlavə olunur. Tələbələr həmin məlumatı görür.
 - Yeni fayllar: `editor.js`, `editor.css`, `edits.js`, `programs.js`, `site-extra.css`.
+
+## Çatbot, Nəticələr və naviqasiya (yeni)
+- `chat.js`, `chat.css`, `chat-config.js`, `chat-avatar.png`, `sw.js`, `supabase-chat.sql`, `supabase/functions/chat-push` – sağ aşağı çatbot. Quraşdırma: **CHAT-SETUP.md**
+- `admin-chat.js` – admin panelində **Çat** və **Nəticələr** bölmələri; `results.js` – saytda məzun kartları
+- `nav-pro.js` – yan bölmə naviqasiyası və hamar keçid

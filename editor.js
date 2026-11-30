@@ -1,6 +1,6 @@
 /* RARE Academy – admin redaktoru: saytın üzərində iki dəfə toxunub (klik) redaktə, şəkil dəyişmə,
    istiqamət əlavə et / sil / məlumat əlavə et. Yalnız admin rejimində yüklənir (auth.js). */
-import { collect, sanitize, setImage } from './edits.js';
+import { collect, sanitize, setImage, EDITS_VERSION } from './edits.js';
 import * as P from './programs.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -14,7 +14,7 @@ async function put(doc, data) {
   if (error) { console.error('[RARE editor]', error); say('Saxlamaq alınmadı (' + (error.code || 'xəta') + '). supabase-editor.sql işə salınıb?'); return false; }
   (window.RARE_DOCS = window.RARE_DOCS || {})[doc] = data; return true;
 }
-const saveEdits = async () => { const ok = await put('edits', ED); if (ok) say('Saxlanıldı ✓'); return ok; };
+const saveEdits = async () => { ED.v = EDITS_VERSION; const ok = await put('edits', ED); if (ok) say('Saxlanıldı ✓'); return ok; };
 const savePrograms = async () => { const ok = await put('programs', { list: P.state.list }); if (ok) say('Saxlanıldı ✓'); return ok; };
 function refresh() { P.renderAll(); decorateCards(); }
 
@@ -295,7 +295,8 @@ export function start(client) {
   if (started) return; started = true; sb = client; editing = true;
   if (!document.getElementById('editorCss')) { const l = document.createElement('link'); l.id = 'editorCss'; l.rel = 'stylesheet'; l.href = 'editor.css'; document.head.append(l); }
   const d = (window.RARE_DOCS && window.RARE_DOCS.edits) || {};
-  ED = { t: { ...d.t }, h: { ...d.h }, i: { ...d.i }, x: { ...d.x } };
+  const same = d.v === EDITS_VERSION;   // köhnə versiyanın mətn redaktələri götürülmür (səhifə quruluşu dəyişib)
+  ED = { t: same ? { ...d.t } : {}, h: same ? { ...d.h } : {}, i: { ...d.i }, x: same ? { ...d.x } : {}, v: EDITS_VERSION };
   collect();
   if (!P.state.list.length) { P.setList(window.RARE_DOCS && window.RARE_DOCS.programs && window.RARE_DOCS.programs.list); P.renderAll(); P.bind(); }
   P.state.editing = true; window.RARE_EDITOR = { decorateDetail };

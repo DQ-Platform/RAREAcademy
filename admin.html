@@ -59,6 +59,23 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(460px,92vw)}dialog::ba
 .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:30px;opacity:0;pointer-events:none;transition:.3s;z-index:99}#toast.show{opacity:1}
 @media(max-width:900px){#app{grid-template-columns:1fr}.side{position:fixed;inset:0 auto 0 0;width:260px;height:100%;transform:translateX(-100%);transition:.25s;z-index:60}.side.open{transform:none}#menuBtn{display:inline-block}main{padding:14px}}
+
+.nbadge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#e53935;color:#fff;font-size:12px;font-weight:700;text-align:center}
+.chat-top{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.chat-top .btn.on{background:var(--green);color:var(--navy)}
+.chat-cols{display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px;align-items:start}
+.th-list{padding:8px;max-height:72vh;overflow:auto;display:grid;gap:6px;align-content:start}
+.th{display:grid;gap:3px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer}.th:hover{border-color:var(--blue)}.th.on{border-color:var(--blue);background:#EAF2FF}
+.th.un{border-left:4px solid #e53935}.th-top{display:flex;justify-content:space-between;gap:8px}.th-top time{color:var(--mut);font-size:12px}
+.th-txt{color:var(--mut);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th-meta{display:flex;gap:6px;flex-wrap:wrap}.th-meta em{font-style:normal;font-size:12px;background:#e8eefb;color:var(--blue);padding:1px 8px;border-radius:10px}.th-meta em:first-child:not(.n):not(.c):not(.x){background:#e53935;color:#fff}
+.cv{padding:0;display:flex;flex-direction:column;min-height:420px;max-height:72vh}
+.cv-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}.cv-head small{display:block;color:var(--mut)}.cv-head .sp{flex:1}.cv-head .back{display:none}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--mist)}
+.cm{max-width:78%;display:grid;gap:2px}.cm .cb{padding:9px 13px;border-radius:14px;background:#fff;border:1px solid var(--line);white-space:pre-wrap;word-break:break-word}.cm time{font-size:11px;color:var(--mut)}
+.cm.admin{align-self:flex-end;text-align:right}.cm.admin .cb{background:var(--blue);color:#fff;border:0}.cm.bot .cb{background:#EAF2FF;font-style:italic}
+.cv-form{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line)}.cv-form textarea{flex:1;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;resize:none;min-height:0}
+.rs-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.rs-item img,.rs-no{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}.rs-no{display:grid;place-items:center;background:var(--blue);color:#fff;font-weight:700}.rs-t{flex:1;min-width:0}.rs-t small{display:block;color:var(--mut)}
+@media(max-width:900px){.chat-cols{grid-template-columns:1fr}#tab-chat .cv{display:none}#tab-chat.open .cv{display:flex}#tab-chat.open .th-list{display:none}.cv-head .back{display:inline-block}}
 </style>
 </head>
 <body>
@@ -91,6 +108,8 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(460px,92vw)}dialog::ba
     <button class="nv" data-tab="regs">📝 Müraciətlər</button>
     <button class="nv" data-tab="users">👥 İstifadəçilər</button>
     <button class="nv" data-tab="subs">✉️ Abunəçilər</button>
+    <button class="nv" data-tab="chat">💬 Çat <span class="nbadge" id="chBadge" hidden>0</span></button>
+    <button class="nv" data-tab="results">🏆 Nəticələr</button>
     <button class="nv" data-tab="site">⚙️ Sayt idarəsi</button>
     <div class="sp"></div>
     <a href="index.html">← Sayta qayıt</a>
@@ -123,6 +142,32 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(460px,92vw)}dialog::ba
     <section id="tab-subs" hidden>
       <div class="bar"><input id="sQ" type="search" placeholder="E-poçt üzrə axtar…"><button class="btn ghost" id="sCopy" type="button">E-poçtları kopyala</button><button class="btn ghost" id="sCsv" type="button">CSV yüklə</button></div>
       <div id="subsT"></div>
+    </section>
+
+    <section id="tab-chat" hidden>
+      <div class="card chat-top">
+        <label class="chk"><input id="chOnline" type="checkbox"> Aktiv (ziyarətçilərə “Onlayn” göstər)</label>
+        <label class="chk"><input id="chSound" type="checkbox" checked> Səs</label>
+        <button class="btn ghost sm" id="chNotif" type="button">🔔 Bildirişləri aktiv et</button>
+        <p class="hint" id="chInfo" style="flex-basis:100%;margin:0"></p>
+      </div>
+      <div class="chat-cols"><div class="card th-list" id="chList"></div><div class="card cv" id="chView"></div></div>
+    </section>
+
+    <section id="tab-results" hidden>
+      <div class="card" style="margin-bottom:14px"><h2>Məzunlar (saytda “Nəticələr” bölməsi)</h2>
+        <p class="hint">Hər məzun üçün kart: ad, şəkil, istiqamət, topladığı bal, qəbul olduğu yer və ya vəzifə.</p>
+        <div id="rsList"></div></div>
+      <div class="card"><h2 id="rsTitle">Yeni məzun əlavə et</h2>
+        <form id="rsForm" class="form">
+          <label class="f">Ad və soyad<input name="name" maxlength="80" required></label>
+          <label class="f">İstiqamət<input name="program" maxlength="60" placeholder="Magistratura"></label>
+          <label class="f">Topladığı bal<input name="score" maxlength="20" placeholder="92.5"></label>
+          <label class="f">Qəbul olduğu yer / vəzifə<input name="place" maxlength="100"></label>
+          <label class="f wide">Şəkil linki (https://…) və ya yüklə<input name="photo" maxlength="2000" placeholder="https://…"></label>
+          <label class="f wide">Şəkil yüklə<input type="file" id="rsUpload" accept="image/*"></label>
+          <div class="row wide" style="grid-column:1/-1"><button class="btn ghost" id="rsCancel" type="button" hidden>Ləğv et</button><button class="btn" type="submit">Saxla</button></div>
+        </form></div>
     </section>
 
     <section id="tab-site" hidden>
