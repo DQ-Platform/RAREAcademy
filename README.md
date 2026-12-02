@@ -25,3 +25,6 @@ Statik sayt (HTML + CSS + JS), build tələb olunmur. **Render:** New > Static S
 - `chat.js`, `chat.css`, `chat-config.js`, `chat-avatar.png`, `sw.js`, `supabase-chat.sql`, `supabase/functions/chat-push` – sağ aşağı çatbot. Quraşdırma: **CHAT-SETUP.md**
 - `admin-chat.js` – admin panelində **Çat** və **Nəticələr** bölmələri; `results.js` – saytda məzun kartları
 - `nav-pro.js` – yan bölmə naviqasiyası və hamar keçid
+
+## Rəsmi dizayn qatı
+`theme-official.css` ən son yüklənir (sakit palitra, qızılı vurğu, düzbucaqlıya yaxın düymələr, bayraq rəngli üst xətt). Köhnə görünüşə qayıtmaq üçün `index.html`-dəki həmin `<link>` sətrini silin.

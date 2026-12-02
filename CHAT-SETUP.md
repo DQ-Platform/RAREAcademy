@@ -48,3 +48,17 @@ supabase functions deploy chat-push --no-verify-jwt
 1. Supabase SQL Editor-də `supabase-contacts.sql` işə salın (qeydiyyatda mobil nömrə sütunu).
 2. Admin → **📞 Əlaqə vasitələri**: telefon / WhatsApp / e-poçt əlavə edin, dəyişin, “Aktiv” işarəsini götürüb gizlədin və ya “Sil” ilə ləğv edin.
    **Əsas** işarəli WhatsApp nömrəsinə qeydiyyatdan sonra hazır mesaj yönləndirilir (mesaj mətnini də eyni yerdə dəyişə bilərsiniz).
+
+## Komanda (admin · menecer · müəllim) – şəxsi giriş linki
+1. Supabase SQL Editor-də (supabase-chat.sql-dən SONRA) `supabase-staff.sql` işə salın.
+2. Admin panel → **👥 Komanda** → ad, Gmail və rol yazıb “Əlavə et” basın. Şəxsi link avtomatik kopyalanır (WhatsApp ilə göndər düyməsi də var).
+3. İşçi linkə basır → **dəvətdəki e-poçtla** daxil olur (kod və ya Google) → yalnız **💬 Çat** panelini görür:
+   - **Aktiv** işarəsi: ziyarətçilərə “Onlayn” göstərilir (hər işçinin ayrıca statusu var, biri aktivdirsə kifayətdir).
+   - Cavab yazanda ziyarətçi “Aysel · Müəllim” kimi görür.
+4. Eyni e-poçtla əsas saytda da qeydiyyatsız daxil ola bilir.
+5. **Telefona bildiriş (sayt bağlı olanda da):** 5-ci bölmədəki Web Push quraşdırması (VAPID açarı + `chat-push` funksiyası + Webhook) bir dəfə edilməlidir.
+   Sonra hər işçi öz telefonunda paneli açıb **🔔 Bildirişləri aktiv et** basır. Android-də Chrome kifayətdir; iPhone-da əvvəl saytı “Ana ekrana əlavə et” etmək lazımdır.
+   Bu quraşdırma olmasa bildiriş yalnız panel brauzerdə açıq olanda gəlir.
+- Linkin təhlükəsizliyi: link yalnız dəvət olunan e-poçtla işləyir; “Yeni link” köhnəsini ləğv edir; “Söndür” girişi dayandırır.
+- Səlahiyyətlər: **müəllim** yalnız çatı görür; **menecer** çat + **müraciətlər cədvəlini oxuyur** (status/qeyd dəyişə və silə bilmir); sayt ayarları yalnız baş adminlərdədir.
+- Menecer müraciətləri görsün deyə `supabase-staff.sql` faylını (yenilənmiş) yenidən işə salın.

@@ -93,7 +93,7 @@ function bubble(who, text, o = {}) {
   const row = mk('div', 'rc-m rc-' + who);
   if (who !== 'me') row.append(Object.assign(mk('img', 'rc-mini'), { src: AVATAR, alt: '', width: 28, height: 28 }));
   const b = mk('div', 'rc-b');
-  if (who === 'admin') b.append(mk('span', 'rc-who', 'RARE Academy · Admin'));
+  if (who === 'admin') b.append(mk('span', 'rc-who', esc(o.author || 'RARE Academy · Admin')));
   b.append(mk('span', '', esc(text).replace(/\n/g, '<br>')));
   if (o.time !== false) b.append(mk('time', '', hhmm(o.time)));
   if (o.actions) b.append(actions(o.actions));
@@ -192,7 +192,7 @@ async function loadHistory() {
     const rows = await rpc('chat_fetch', { p_token: tk, p_after: 0 });
     if (rows && rows.length) {
       sys('Əvvəlki yazışmanız');
-      rows.forEach(r => { seen.add(r.id); lastId = Math.max(lastId, r.id); bubble(r.sender === 'visitor' ? 'me' : r.sender, r.body, { time: r.created_at, id: r.id }); });
+      rows.forEach(r => { seen.add(r.id); lastId = Math.max(lastId, r.id); bubble(r.sender === 'visitor' ? 'me' : r.sender, r.body, { time: r.created_at, id: r.id, author: r.author }); });
       askedOnce = true; if (!notifyOn() && !$('.rc-card', body)) card(true);
       markSeen();
     }
@@ -207,7 +207,7 @@ async function sync() {
   (rows || []).forEach(r => {
     if (seen.has(r.id)) return; seen.add(r.id); lastId = Math.max(lastId, r.id);
     if (r.sender === 'visitor') { const p = pend.shift(); if (p) { p.dataset.id = r.id; return; } bubble('me', r.body, { time: r.created_at, id: r.id }); return; }
-    bubble(r.sender, r.body, { time: r.created_at, id: r.id });
+    bubble(r.sender, r.body, { time: r.created_at, id: r.id, author: r.author });
     if (r.sender === 'admin') admin = r;
   });
   if (admin) { clearTimeout(waitT); onAdmin(admin); }
@@ -282,8 +282,8 @@ async function send(text) {
     const isOnline = !!(res && res.online); setOnline(isOnline); askedOnce = true;
     if (isOnline) {
       sys(ACK_WAIT);
-      clearTimeout(waitT); waitT = setTimeout(() => { bubble('bot', ACK_TIMEOUT); card(); }, 120000);
-    } else if (!$('.rc-card', body)) card();
+      clearTimeout(waitT); waitT = setTimeout(() => { bubble('bot', ACK_TIMEOUT); waOffer(text); card(); }, 120000);
+    } else { waOffer(text); if (!$('.rc-card', body)) card(); }
     if (notifyOn()) subscribePush();
   } catch (err) {
     const i = pend.indexOf(row); if (i > -1) pend.splice(i, 1);
@@ -292,6 +292,14 @@ async function send(text) {
     else { console.info('[RARE chat]', err); fallback(text); }
   }
   btn.disabled = false; input.focus();
+}
+/* Sualı WhatsApp-da da göndərmək (hazır mesajla, əsas WhatsApp nömrəsinə) */
+let waShown = 0;
+function waOffer(text) {
+  const n = CT().wa; if (!n || Date.now() - waShown < 60000) return; waShown = Date.now();
+  const row = bubble('bot', 'İstəsəniz sualınızı WhatsApp-da da göndərə bilərsiniz – hazır mesajla birbaşa açılır.', { time: false });
+  const a = mk('a', 'rc-act g', '💬 WhatsApp-da göndər'); a.href = `https://wa.me/${n}?text=${encodeURIComponent('Salam! Saytdakı çatdan yazıram:\n' + text)}`; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  const w = mk('div', 'rc-acts'); w.append(a); $('.rc-b', row).append(w); scroll();
 }
 function fallback(text) {
   const w = mk('a', 'rc-act g', '💬 WhatsApp ilə göndər'); w.href = `https://wa.me/${CT().wa}?text=${encodeURIComponent(text)}`; w.target = '_blank'; w.rel = 'noopener noreferrer';

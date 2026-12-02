@@ -23,7 +23,7 @@ export function seedFromDom() {
 /* Sayt mətnləri (Rare_Academy_Sayt_Metnleri.pdf): admin hələ ətraflı məlumat yazmayıbsa, bu standart mətnlər göstərilir.
    Admin redaktorunda yazılan mətn həmişə bunlardan üstündür. */
 const DEFAULTS = {
-  "Dövlət qulluğu": { sub: "Dövlət qulluğu imtahanına test və müsahibə mərhələsi daxil olmaqla tam hazırlıq.", info: [{ h: "Proqram haqqında", t: "Dövlət orqanlarında karyera qurmaq istəyənlər üçün proqram. Hazırlıq test imtahanının bütün bloklarını əhatə edir: qanunvericilik, məntiq, Azərbaycan dili və informatika. Test mərhələsindən sonra müsahibəyə hazırlıq dərsləri keçirilir: Konstitusiya, \"Dövlət qulluğu haqqında\" Qanun və etik davranış qaydaları üzrə sual-cavab məşqləri." }, { h: "Kimlər üçündür", t: "Ali təhsilli, dövlət qulluğuna ilk dəfə müraciət edən və ya sertifikatını yeniləmək istəyən namizədlər." }] },
+  "Dövlət qulluğu": { sub: "Dövlət qulluğu imtahanına test və müsahibə mərhələsi daxil olmaqla tam hazırlıq.", info: [{ h: "Proqram haqqında", t: "Gələcəyin dövlət qulluqçusu olmaq yolunda ilk addımınızı bizimlə atın!\n\nDövlət qulluğuna qəbul imtahanına peşəkar və sistemli hazırlıq proqramımız namizədlərin həm test, həm də müsahibə mərhələsinə hazırlaşmasını nəzərdə tutur. Tədris proqramı müvafiq imtahan istiqamətləri və tələbləri əsasında təşkil olunur." }, { h: "Tədris proqramımız", t: "Hazırlıq prosesi aşağıdakı fənləri əhatə edir:\n• Qanunvericilik – Azərbaycan Respublikasının qanunvericilik aktlarının izahı, mühüm maddələrin təhlili və imtahan formatına uyğun testlərin işlənməsi.\n• Məntiq – məntiqi təfəkkürün inkişaf etdirilməsi, müxtəlif çətinlik səviyyəli tapşırıqların həlli və imtahan strategiyalarının öyrədilməsi.\n• Azərbaycan dili – qrammatik qaydaların mənimsənilməsi, dil normalarının öyrənilməsi və test tapşırıqlarının həlli.\n• İnformatika – informasiya texnologiyaları, kompüter bilikləri və imtahan proqramına uyğun mövzuların tədrisi." }, { h: "Dərs prosesi necə təşkil olunur?", t: "Tədris prosesi iştirakçıların vaxtına və gündəlik məşğulluğuna uyğun şəkildə təşkil edilir.\n• Gündüz və axşam qrupları;\n• Sistemli və ardıcıl dərs proqramı;\n• Mövzuların ətraflı və anlaşıqlı izahı;\n• İmtahan formatına uyğun test tapşırıqlarının işlənməsi;\n• Keçilən mövzuların mütəmadi təkrarı;\n• Namizədlərin bilik səviyyəsinin yoxlanılması və nəticələrinin izlənilməsi." }, { h: "İmtahan mərhələsinə kompleks hazırlıq", t: "Hazırlıq proqramı yalnız test imtahanı ilə məhdudlaşmır. Test mərhələsini uğurla tamamlayan namizədlər üçün müsahibə mərhələsinə də hazırlıq təşkil olunur.\n• Azərbaycan Respublikasının Konstitusiyası;\n• Dövlət qulluğu haqqında Azərbaycan Respublikasının Qanunu;\n• Dövlət qulluqçularının etik davranış qaydaları;\n• Vəzifə və qulluq funksiyalarına uyğun biliklər;\n• Müsahibələrdə tez-tez qarşıya çıxan suallar;\n• Praktiki sual-cavab və sınaq müsahibələri.\n\nNamizədlərin nəzəri bilikləri ilə yanaşı, fikirlərini sərbəst, aydın və əsaslandırılmış şəkildə ifadə etmək bacarıqlarının inkişafına da xüsusi diqqət yetirilir." }, { h: "Nə üçün bizi seçməlisiniz?", t: "• Təcrübəli və peşəkar müəllim heyəti;\n• Gündüz və axşam tədris qrupları;\n• İmtahan proqramına uyğun hazırlıq;\n• Mövzuların sistemli və ətraflı izahı;\n• Test və müsahibə mərhələsini əhatə edən hazırlıq;\n• Namizədlərə fərdi yanaşma;\n• Nəticəyönümlü tədris prosesi.\n\nMəqsədimiz yalnız imtahana hazırlamaq deyil, dövlət qulluğuna qəbul yolunda namizədlərə düzgün bilik və bacarıqlar qazandırmaqdır!" }, { h: "Kimlər üçündür", t: "Ali təhsilli, dövlət qulluğuna ilk dəfə müraciət edən və ya sertifikatını yeniləmək istəyən namizədlər." }, { h: "Qeydiyyat", t: "Dövlət qulluğu imtahanına hazırlaşmaq istəyən hər kəsi tədris proqramımıza qoşulmağa dəvət edirik. Ətraflı məlumat və qeydiyyat üçün bizimlə əlaqə saxlayın." }] },
   "Magistratura": { sub: "Məntiq, informatika və xarici dil üzrə magistratura imtahanına peşəkar hazırlıq.", info: [{ h: "Proqram haqqında", t: "Magistratura imtahanı 3 saat 30 dəqiqə davam edir: məntiq, informatika və xarici dil üzrə 95 test və xarici dildə esse, cəmi 100 bal. Proqram hər üç fənni əhatə edir, esse yazma üzrə ayrıca məşqlər keçirilir. 3 fənn üzrə kompleks paket və ya seçilmiş fənn üzrə fərdi/qrup hazırlıq mümkündür. Vaxt idarəetməsi və mürəkkəb sual tiplərinin qısa həll yolları əsas diqqətdədir." }, { h: "Kimlər üçündür", t: "Bakalavrı bitirmiş və ya son kursda oxuyan tələbələr." }] },
   "Abituriyent": { sub: "Buraxılış və ali məktəbə qəbul imtahanlarına ixtisas qrupları üzrə hazırlıq.", info: [{ h: "Proqram haqqında", t: "Proqram buraxılış imtahanını (I mərhələ) və ixtisas qrupları üzrə qəbul imtahanını (II mərhələ) əhatə edir. Tələbə seçdiyi qrupa uyğun fənlər üzrə hazırlaşır, müntəzəm sınaqlarla balını izləyir. Valideynlərə aylıq inkişaf hesabatı göndərilir." }, { h: "Kimlər üçündür", t: "IX–XI sinif şagirdləri və əvvəlki illərin məzunları." }] },
   "Miqrasiya": { sub: "Dövlət Miqrasiya Xidmətinə qəbul imtahanına hazırlıq və sınaqlar.", info: [{ h: "Proqram haqqında", t: "Hazırlıq Dövlət Miqrasiya Xidmətinin rəsmi test proqramı əsasında qurulur: Azərbaycan dili, məntiq, kompüter bilikləri və miqrasiya qanunvericiliyi. Qanunvericilik bloku Miqrasiya Məcəlləsi və əlaqəli qanunlar üzrə mövzu-mövzu keçilir." }, { h: "Kimlər üçündür", t: "Miqrasiya orqanlarında işləmək istəyən namizədlər." }] },
@@ -38,7 +38,9 @@ const withDefaults = p => {
   const d = DEFAULTS[p.title]; if (!d) return p;
   const q = { ...p };
   if (!String(q.sub || '').trim() || OLD_SUBS.has(q.sub)) q.sub = d.sub;
-  if (!(q.info || []).some(b => (b.h || '').trim() || (b.t || '').trim())) q.info = d.info.map(b => ({ ...b }));
+  const empty = !(q.info || []).some(b => (b.h || '').trim() || (b.t || '').trim());
+  const stale = q.title === 'Dövlət qulluğu' && q.info && q.info[0] && String(q.info[0].t || '').startsWith('Dövlət orqanlarında karyera qurmaq istəyənlər üçün proqram.');   // əvvəlki qısa standart mətn → yeni təqdimat mətni
+  if (empty || stale) q.info = d.info.map(b => ({ ...b }));
   return q;
 };
 export function setList(list) { state.list = (Array.isArray(list) && list.length ? list : seedFromDom().map(p => ({ ...p }))).map(withDefaults); }
@@ -71,14 +73,28 @@ function dlg() {
   document.body.append(d); return d;
 }
 export const find = id => state.list.find(p => p.id === id);
-export function renderDetail(p) {
+export 
+/* Mətn blokları: "• " ilə başlayan sətirlər siyahıya, qalanları abzaslara çevrilir */
+function fmtBlock(t) {
+  const out = []; let ul = null, para = [];
+  const flush = () => { if (para.length) { out.push(`<p>${para.join('<br>')}</p>`); para = []; } };
+  String(t).split(/\r?\n/).forEach(line => {
+    const m = /^\s*(?:[•●▪]|-\s)\s*(.+)$/.exec(line);
+    if (m) { flush(); (ul = ul || []).push(`<li>${esc(m[1])}</li>`); }
+    else { if (ul) { out.push(`<ul class="pd-ul">${ul.join('')}</ul>`); ul = null; } if (line.trim()) para.push(esc(line)); else flush(); }
+  });
+  if (ul) out.push(`<ul class="pd-ul">${ul.join('')}</ul>`); flush();
+  return out.join('');
+}
+
+function renderDetail(p) {
   const body = document.getElementById('pdBody');
   const blocks = (p.info || []).filter(b => (b.h || '').trim() || (b.t || '').trim());
   const sch = (p.schedule || []).filter(r => (r.d || '').trim() || (r.t || '').trim() || (r.n || '').trim());
   const poster = okImg(p.poster) ? `<img class="pd-poster" src="${esc(p.poster)}" alt="${esc(p.title)} posteri">` : '';
   const schHtml = sch.length ? `<section><h4>Dərs cədvəli</h4><div class="pd-sch"><table><thead><tr><th>Gün</th><th>Vaxt</th><th>Mövzu / müəllim</th></tr></thead><tbody>${sch.map(r => `<tr><td>${esc(r.d)}</td><td>${esc(r.t)}</td><td>${esc(r.n)}</td></tr>`).join('')}</tbody></table></div></section>` : '';
   body.innerHTML = `<div class="pd-head${okImg(p.cover) ? ' has-cover' : ''}"${okImg(p.cover) ? ` style="background-image:linear-gradient(180deg,#0A1A3A55,#0A1A3Ad9),url('${esc(p.cover)}')"` : ''}><span class="pd-ic">${svg(p.icon)}</span><div><h3 id="pdTitle">${esc(p.title)}</h3><p>${esc(p.sub)}</p></div></div>
-    <div class="pd-blocks">${poster}${blocks.length || poster || schHtml ? blocks.map(b => `<section>${b.h ? `<h4>${esc(b.h)}</h4>` : ''}${b.t ? `<p>${esc(b.t).replace(/\n/g, '<br>')}</p>` : ''}</section>`).join('') + schHtml : '<p class="pd-empty">Ətraflı məlumat tezliklə əlavə olunacaq.</p>'}</div>
+    <div class="pd-blocks">${poster}${blocks.length || poster || schHtml ? blocks.map(b => `<section>${b.h ? `<h4>${esc(b.h)}</h4>` : ''}${b.t ? fmtBlock(b.t) : ''}</section>`).join('') + schHtml : '<p class="pd-empty">Ətraflı məlumat tezliklə əlavə olunacaq.</p>'}</div>
     <div class="pd-act"><button class="btn green big" type="button" id="pdReg">Qeydiyyatdan keç<svg class="ic-s"><use href="#i-arrow"/></svg></button></div>`;
   body.querySelector('#pdReg').onclick = () => {
     const sel = document.getElementById('program'); if (sel) sel.value = p.title;

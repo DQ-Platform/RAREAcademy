@@ -193,7 +193,7 @@ async function sendCode({ email, mode, name }) {
   if (mode === 'login' && email !== CEO_EMAIL) {
     const r = await sb.rpc('has_active_registration', { p_email: email, p_name: name });
     if (r.error) throw userErr('Yoxlama alınmadı. Bir az sonra yenidən cəhd edin.');
-    if (!r.data) throw userErr(NO_ACTIVE);
+    if (!r.data) { const s = await sb.rpc('staff_email_ok', { p_email: email }); if (!s.data) throw userErr(NO_ACTIVE); }   // komanda üzvü qeydiyyatsız da daxil ola bilər
   }
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, data: { full_name: name } } });
   if (error) {
@@ -309,7 +309,8 @@ async function handleFlow() {
       if (fl.via === 'google') {                           // Google ilə girişdə qeydiyyat yoxlanılır
         const q = await sb.from('registrations').select('status').eq('user_id', user.uid);
         if (q.error) throw q.error;
-        if (!(q.data || []).some(d => d.status !== 'rejected')) {
+        const sm = await sb.rpc('staff_me');                // komanda üzvü
+        if (!(q.data || []).some(d => d.status !== 'rejected') && !sm.data) {
           await sb.auth.signOut(); setMode('login'); showStep(1); $id('regErr').textContent = NO_REG;
           if (!dlg().open) openDialog(dlg()); return;
         }

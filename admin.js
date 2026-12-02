@@ -13,7 +13,7 @@ const h = (tag, a = {}, ...kids) => {
 const STATUS = { new: 'Yeni', contacted: 'Əlaqə saxlanıldı', enrolled: 'Qəbul olundu', rejected: 'Ləğv edildi' };
 const SEC = { home: 'Ana bölmə', programs: 'İstiqamətlər', how: 'Necə işləyir', exam: 'Sınaqlar', why: 'Niyə RARE Academy?', contact: 'Əlaqə və footer', page: 'Digər' };
 const TAGN = { h2: 'Başlıq', h3: 'Alt başlıq', h4: 'Kiçik başlıq', p: 'Mətn', small: 'Qısa mətn' };
-const TITLES = { dash: 'İdarə paneli', regs: 'Müraciətlər', users: 'İstifadəçilər', subs: 'Abunəçilər', site: 'Sayt idarəsi', chat: 'Çat (sual-cavab)', results: 'Nəticələr (məzunlar)', contacts: 'Əlaqə vasitələri' };
+const TITLES = { dash: 'İdarə paneli', regs: 'Müraciətlər', users: 'İstifadəçilər', subs: 'Abunəçilər', site: 'Sayt idarəsi', chat: 'Çat (sual-cavab)', results: 'Nəticələr (məzunlar)', contacts: 'Əlaqə vasitələri', team: 'Komanda' };
 const SLIDE_DEF = ['Gələcəyini\n*bizimlə qur!*', 'Sınaqlarla *hazırlığını*\nreal imtahan formatında yoxla', 'Peşəkar müəllimlərlə\n*uğura* birlikdə!'];
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -38,6 +38,9 @@ function table(head, rows, empty) {
   return h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, head.map(x => h('th', {}, x)))), h('tbody', {}, rows)));
 }
 
+/* Şəxsi dəvət linki: admin.html?invite=TOKEN – Google yönləndirməsindən sonra da itməsin deyə sessiyada saxlanır */
+try { const iv = new URLSearchParams(location.search).get('invite'); if (iv) { sessionStorage.setItem('rare_invite', iv); history.replaceState(null, '', location.pathname + location.hash); } } catch (e) {}
+const INVITE_ERR = { invalid_invite: 'Dəvət linki etibarsızdır və ya ləğv olunub.', email_mismatch: 'Bu link başqa e-poçt üçündür. Dəvət olunan e-poçtla daxil olun.', already_used: 'Bu link artıq başqa hesabla aktivləşdirilib. Yeni link istəyin.', not_authenticated: 'Əvvəlcə daxil olun.' };
 const gate = (msg, denied) => { $('#gate').hidden = false; $('#app').hidden = true; $('#gMsg').textContent = msg || ''; $('#gOut').hidden = !denied; $('#gForms').hidden = !!denied; $('#gLogin').hidden = !!denied || !GOOGLE_ENABLED; };
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) gate('Supabase konfiqurasiyası doldurulmayıb (supabase-config.js).');
@@ -52,6 +55,7 @@ else {
   const S = { regs: [], users: [], subs: [], admins: new Map(), counts: {}, settings: {}, content: {}, texts: null };
   let me = null, role = null;
   const isCeo = () => role === 'ceo';
+  const RO = () => role === 'staff';                     // menecer: müraciətləri yalnız oxuyur
   const chk = r => { if (r.error) throw r.error; return r.data; };
   const mut = async q => { const d = chk(await q.select()); if (!d || !d.length) throw new Error('denied'); return d; };   // RLS səssiz rədd edərsə də xəta verir
   const tm = x => x ? new Date(x) : null;
@@ -89,11 +93,28 @@ else {
     if (!u) return gate('');
     if ((u.email || '').toLowerCase() === CEO_EMAIL && u.email_confirmed_at) role = 'ceo';
     else { try { const r = await sb.from('admins').select('user_id').eq('user_id', u.id).maybeSingle(); if (r.data) role = 'admin'; } catch (e) {} }
-    if (!role) return gate('Bu hesabın (' + u.email + ') admin icazəsi yoxdur.', true);
+    let staff = null, invErr = '';
+    if (!role) {                                          // komanda üzvü (menecer / müəllim / admin): şəxsi link və ya əvvəl aktivləşdirilmiş
+      const inv = (() => { try { return sessionStorage.getItem('rare_invite'); } catch (e) { return null; } })();
+      if (inv) { const r = await sb.rpc('staff_redeem', { p_token: inv }); if (r.error) invErr = INVITE_ERR[(r.error.message || '').trim()] || INVITE_ERR[Object.keys(INVITE_ERR).find(k => (r.error.message || '').includes(k))] || ''; else { try { sessionStorage.removeItem('rare_invite'); } catch (e) {} } }
+      const m = await sb.rpc('staff_me'); if (m.data) { staff = m.data; role = 'staff'; }
+    }
+    if (!role) return gate(invErr || ('Bu hesabın (' + u.email + ') admin icazəsi yoxdur.'), true);
+    if (role === 'staff') {                               // yalnız çat bölməsi
+      const RL = { admin: 'Admin', manager: 'Menecer', teacher: 'Müəllim' };
+      $('#gate').hidden = true; $('#app').hidden = false; document.body.classList.add('staff');
+      $('#roleBadge').textContent = RL[staff.role] || 'Komanda'; $('#meMail').textContent = staff.name + ' · ' + u.email;
+      const mgr = staff.role === 'manager', allowed = mgr ? ['regs', 'chat'] : ['chat'];
+      $$('.nv').forEach(b => { b.hidden = !allowed.includes(b.dataset.tab); });
+      if (mgr) { document.body.classList.add('mgr'); $('#refresh').onclick = loadRegsOnly; loadRegsOnly(); }
+      go(mgr ? 'regs' : 'chat');
+      try { (await import('./admin-chat.js')).start(sb, u, { chatOnly: true, author: staff.name + ' · ' + (RL[staff.role] || '') }); } catch (e) { console.error('[panel] çat modulu yüklənmədi', e); }
+      return;
+    }
     $('#gate').hidden = true; $('#app').hidden = false;
     $('#roleBadge').textContent = isCeo() ? 'CEO' : 'Admin'; $('#meMail').textContent = u.email;
     await loadAll();
-    try { (await import('./admin-chat.js')).start(sb, u); (await import('./admin-contacts.js')).start(sb); } catch (e) { console.error('[admin] çat modulu yüklənmədi', e); }
+    try { (await import('./admin-chat.js')).start(sb, u); (await import('./admin-contacts.js')).start(sb); (await import('./admin-staff.js')).start(sb); } catch (e) { console.error('[admin] çat modulu yüklənmədi', e); }
   }
   let chain = Promise.resolve();
   sb.auth.onAuthStateChange((ev, session) => {
@@ -123,6 +144,17 @@ else {
     $('#refresh').disabled = false;
   }
   $('#refresh').onclick = loadAll;
+  /* Menecer: yalnız müraciətlər cədvəli (oxuma) */
+  async function loadRegsOnly() {
+    $('#refresh').disabled = true;
+    try {
+      const r = await sb.from('registrations').select('*').order('created_at', { ascending: false }).limit(1000); if (r.error) throw r.error;
+      S.regs = r.data.map(x => ({ id: x.id, fullName: x.full_name, email: x.email, phone: x.phone || '', program: x.program, status: x.status, note: x.note || '', userId: x.user_id, _t: tm(x.created_at) }));
+      $('#rP').replaceChildren(h('option', { value: '' }, 'Bütün istiqamətlər'), ...[...new Set(S.regs.map(x => x.program).filter(Boolean))].sort().map(p => h('option', { value: p }, p)));
+      renderRegs();
+    } catch (e) { console.error(e); toast('Müraciətlər yüklənmədi: ' + (e.code || e.message) + ' (supabase-staff.sql işə salınıb?)'); }
+    $('#refresh').disabled = false;
+  }
 
 /* ---------- Naviqasiya ---------- */
   function go(tab) {
@@ -172,14 +204,14 @@ else {
     S.regsView = list;
     const trs = list.map(r => h('tr', {},
       h('td', { class: 'mut' }, fmtDT(r._t)), h('td', {}, h('b', {}, r.fullName)), h('td', {}, r.email), h('td', {}, r.phone ? h('a', { href: 'tel:+' + String(r.phone).replace(/\D/g, '').replace(/^0/, '994') }, r.phone) : '—'), h('td', {}, r.program),
-      h('td', {}, (() => { const s = h('select', { onchange: async e => {
+      h('td', {}, RO() ? (STATUS[r.status] || r.status) : (() => { const s = h('select', { onchange: async e => {
         try { await mut(sb.from('registrations').update({ status: e.target.value, updated_at: nowIso() }).eq('id', r.id)); r.status = e.target.value; renderDash(); toast('Status yeniləndi.'); }
         catch (x) { e.target.value = r.status; toast('Yenilənmədi.'); } } },
         Object.entries(STATUS).map(([k, l]) => h('option', { value: k }, l))); s.value = r.status; return s; })()),
-      h('td', {}, h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
+      h('td', {}, RO() ? (r.note || '—') : h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => {
         const v = await askText('Qeyd – ' + r.fullName, r.note); if (v === null) return;
         try { await mut(sb.from('registrations').update({ note: v, updated_at: nowIso() }).eq('id', r.id)); r.note = v; renderRegs(); toast('Qeyd saxlanıldı.'); } catch (x) { toast('Saxlanılmadı.'); } } }, r.note ? '✎ ' + (r.note.length > 22 ? r.note.slice(0, 22) + '…' : r.note) : '+ Qeyd')),
-      h('td', {}, h('button', { class: 'btn red sm', type: 'button', onclick: async () => {
+      h('td', {}, RO() ? '' : h('button', { class: 'btn red sm', type: 'button', onclick: async () => {
         if (!confirm(`“${r.fullName}” müraciəti silinsin?`)) return;
         try { await mut(sb.from('registrations').delete().eq('id', r.id)); S.regs = S.regs.filter(x => x !== r); S.counts.regs--; renderAll(); toast('Silindi.'); } catch (x) { toast('Silinmədi.'); } } }, 'Sil'))));
     $('#regsT').replaceChildren(table(['Tarix', 'Ad soyad', 'Gmail', 'Telefon', 'İstiqamət', 'Status', 'Qeyd', ''], trs, 'Müraciət tapılmadı.'));
