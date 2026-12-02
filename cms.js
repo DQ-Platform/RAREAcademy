@@ -49,6 +49,7 @@ export async function applySite(sb) {
     }
     P.setList(pl); P.renderAll(); P.bind();
     renderResults(m.results);
+    try { window.dispatchEvent(new CustomEvent('rare:site', { detail: m })); } catch (e) {}   // İmtahan modulu (imtahan.js) məlumatı buradan alır
 
     const an = st.announcement;
     if (an && an.on && String(an.text || '').trim() && !sessionStorage.getItem('rare_annc_x')) {

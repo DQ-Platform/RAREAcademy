@@ -114,6 +114,8 @@ async function applyRole() {
   if (adminMode) {
     try { editorMod = editorMod || await import('./editor.js'); if (adminMode) editorMod.start(sb); } catch (e) { console.error('[RARE] redaktor yüklənmədi', e); }
   } else if (editorMod) editorMod.stop();
+  window.RARE_ADMIN = { on: adminMode, sb };
+  try { window.dispatchEvent(new CustomEvent('rare:role', { detail: window.RARE_ADMIN })); } catch (e) {}   // İmtahan modulu admin rejimini buradan alır
 }
 function showRole() {
   $id('roleMail').textContent = user.email || '';
