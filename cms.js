@@ -2,6 +2,7 @@ import { collect, applyEdits } from './edits.js';
 import * as P from './programs.js';
 import { renderResults } from './results.js';
 import { applyContacts } from './contacts.js';
+import { applySiteSet } from './siteset.js';
 /* Admin panelində edilən dəyişiklikləri (Supabase: site cədvəli – settings, content) sayta tətbiq edir. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtTitle = s => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\r?\n/g, '<br>');
@@ -21,6 +22,7 @@ export async function applySite(sb) {
 
     if (typeof CONFIG !== 'undefined' && okUrl(st.videoUrl)) CONFIG.videoUrl = st.videoUrl;
     applyContacts(st);                                  // telefon / WhatsApp / e-poçt (admin: 📞 Əlaqə)
+    applySiteSet(st);                                   // footer, sosial şəbəkələr, sürətli keçid (admin: 🛠 Sayt tənzimləmələri)
 
     const links = { telegram: st.telegramUrl, youtube: st.youtubeUrl, instagram: st.instagramUrl, exam: st.examUrl };
     document.querySelectorAll('[data-link]').forEach(a => { const u = links[a.dataset.link]; if (okUrl(u)) { a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; } });

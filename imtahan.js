@@ -110,6 +110,7 @@ function ensureView() {
   return root;
 }
 function ensureHome() {
+  ensureSide();
   if (home) return home;
   home = document.getElementById('homeSlider'); if (!home) return null;
   home.addEventListener('click', onClick);
@@ -165,7 +166,45 @@ function sliderHtml(L, n, ci) {
         <button type="button" class="im-ar" data-act="next" aria-label="Sonrakı">${ic('right')}</button></div>` : ''}</section>`;
 }
 /* Ana səhifədəki karusel (#homeSlider) */
+/* Sağ yan panel: qeydiyyatı aktiv olan sınaqlar (birdən çox olanda hər 2 saniyədən bir növbətiyə keçir) */
+const SIDE_MS = 2000;
+let side = null, sideI = 0, sideHover = false, sideVis = true;
+const sideList = () => visible().filter(x => x.exam && exOpen(x));
+function renderSide(anim) {
+  if (!side) return;
+  const L = sideList(), n = L.length;
+  if (!n) { side.innerHTML = `<div class="qa-card"><div class="qa-hd"><span class="qa-live off"><i></i>Sınaq qeydiyyatı</span></div><div class="qa-body"><h3>Hazırda aktiv qeydiyyat yoxdur</h3><p>Yeni sınaq elan olunanda burada görünəcək.</p><button type="button" class="im-btn gold" data-qa="all">Sınaq bölməsinə bax ${ic('arrow')}</button></div></div>`; return; }
+  sideI = ((sideI % n) + n) % n; const it = L[sideI];
+  const prices = []; let cnt = 0;
+  it.ex.cats.forEach(c => c.items.forEach(x => { cnt++; const v = parseFloat(String(x.price).replace(',', '.')); if (isFinite(v)) prices.push(v); }));
+  const pr = prices.length ? (Math.min(...prices) === Math.max(...prices) ? Math.min(...prices) : Math.min(...prices) + '–' + Math.max(...prices)) + ' AZN' : '';
+  side.innerHTML = `<div class="qa-card" aria-roledescription="karusel" aria-label="Aktiv sınaq qeydiyyatı">
+    <div class="qa-hd"><span class="qa-live"><i></i>Qeydiyyat açıqdır</span>${n > 1 ? `<span class="qa-cnt">${sideI + 1} / ${n}</span>` : ''}</div>
+    <div class="qa-body${anim ? ' qa-in' : ''}"><span class="qa-k">Sınaq imtahanı</span><h3>${esc(it.title)}</h3>
+      ${it.ex.cats.length ? `<ul class="qa-cats">${it.ex.cats.map(c => `<li><b>${esc(c.name)}</b><span>${c.items.length} sınaq</span></li>`).join('')}</ul>` : ''}
+      <dl class="qa-meta">${cnt ? `<div><dt>Sınaq</dt><dd>${cnt}</dd></div>` : ''}${pr ? `<div><dt>Qiymət</dt><dd>${esc(pr)}</dd></div>` : ''}${it.ex.date ? `<div><dt>Tarix</dt><dd>${esc(it.ex.date)}</dd></div>` : ''}${it.ex.until ? `<div><dt>Son qeydiyyat</dt><dd>${esc(it.ex.until)}</dd></div>` : ''}</dl>
+      ${it.ex.note ? `<p class="qa-note">${esc(it.ex.note)}</p>` : ''}
+      <button type="button" class="im-btn gold" data-qa="go" data-id="${esc(it.id)}">Qeydiyyatdan keç ${ic('arrow')}</button></div>
+    ${n > 1 ? `<div class="qa-dots" role="tablist" aria-label="Sınaqlar">${L.map((x, i) => `<button type="button" class="qa-dot${i === sideI ? ' on' : ''}" data-qa="dot" data-i="${i}" aria-label="${i + 1}. ${esc(x.title)}"></button>`).join('')}</div>` : ''}</div>`;
+}
+function ensureSide() {
+  side = document.getElementById('examSide'); if (!side || side.dataset.on) return;
+  side.dataset.on = '1';
+  side.addEventListener('click', e => {
+    const b = e.target.closest('[data-qa]'); if (!b) return;
+    if (b.dataset.qa === 'dot') { sideI = +b.dataset.i; renderSide(true); }
+    else if (b.dataset.qa === 'go') openPanel(b.dataset.id);
+    else openView(true);
+  });
+  side.addEventListener('mouseenter', () => { sideHover = true; });
+  side.addEventListener('mouseleave', () => { sideHover = false; });
+  side.addEventListener('focusin', () => { sideHover = true; });
+  side.addEventListener('focusout', () => { sideHover = false; });
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { sideVis = es[0].isIntersecting; }, { threshold: 0.1 }).observe(side);
+  setInterval(() => { if (reduce || sideHover || document.hidden || !sideVis || S.open || document.querySelector('dialog[open]') || sideList().length < 2) return; sideI++; renderSide(true); }, SIDE_MS);
+}
 function renderHome() {
+  renderSide();
   if (!home) return;
   const L = hv(), n = L.length, ci = curIndex();
   const bar = S.admin ? `<div class="im-tools" role="toolbar" aria-label="Admin alətləri"><span class="im-mode">${ic('shield')}Admin rejimi</span>
@@ -545,4 +584,4 @@ if (window.RARE_ADMIN) { S.admin = !!window.RARE_ADMIN.on; S.sb = window.RARE_AD
 ensureHomeWhenReady();
 if (window.RARE_DOCS) load();
 if (location.hash === '#imtahan') { const go0 = () => openView(false); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go0); else go0(); }
-window.RARE_IMTAHAN = { open: () => openView(true), close: () => closeView() };
+window.RARE_IMTAHAN = { open: id => id ? openPanel(id) : openView(true), close: () => closeView() };

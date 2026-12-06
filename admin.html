@@ -82,6 +82,10 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(460px,92vw)}dialog::ba
 .ct-row.off{opacity:.55}.ct-main{display:flex;align-items:center;gap:6px;font-size:13px;min-width:62px}
 .ct-sw{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
 #ctPrev.bad{color:#c62828}
+.ss-row{display:grid;grid-template-columns:170px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ss-row input:not([type]),.ss-row input[type=text],.ss-row select{padding:9px 11px;border:1.5px solid var(--line);border-radius:9px;background:#fff;min-width:0;width:100%}
+.ss-row.off{opacity:.55}.ss-mv{display:inline-flex;gap:4px}
+@media(max-width:900px){.ss-row{grid-template-columns:1fr 1fr}.ss-row>input:nth-of-type(2),.ss-row>input:nth-child(2){grid-column:1/-1}}
 @media(max-width:900px){.ct-row{grid-template-columns:1fr 1fr}.ct-row>input:nth-of-type(2){grid-column:1/-1}}
 .st-row{display:grid;grid-template-columns:minmax(0,1.4fr) auto auto minmax(0,2fr);gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .st-row.off{opacity:.6}.st-who small{display:block;color:var(--mut)}.st-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -125,6 +129,7 @@ body.staff #refresh{display:none}body.staff.mgr #refresh{display:inline-flex}
     <button class="nv" data-tab="results">🏆 Nəticələr</button>
     <button class="nv" data-tab="contacts">📞 Əlaqə vasitələri</button>
     <button class="nv" data-tab="team">👥 Komanda</button>
+    <button class="nv" data-tab="siteset">🛠 Sayt tənzimləmələri</button>
     <button class="nv" data-tab="site">⚙️ Sayt idarəsi</button>
     <div class="sp"></div>
     <a href="index.html">← Sayta qayıt</a>
@@ -218,6 +223,34 @@ body.staff #refresh{display:none}body.staff.mgr #refresh{display:inline-flex}
           <label class="f">Rol<select name="role"><option value="teacher">Müəllim</option><option value="manager">Menecer</option><option value="admin">Admin (çat səlahiyyəti)</option></select></label>
           <div class="row wide" style="grid-column:1/-1"><button class="btn" type="submit">Əlavə et və link yarat</button></div>
         </form></div>
+    </section>
+
+    <section id="tab-siteset" hidden>
+      <div class="card" style="margin-bottom:14px"><h2>Footer və əlaqə zolağı</h2>
+        <p class="hint">Boş buraxdığınız sahədə saytdakı standart mətn qalır. Telefon, WhatsApp və e-poçt <b>“Əlaqə vasitələri”</b> bölməsindədir.</p>
+        <div class="form">
+          <label class="f">“Sualınız var?” başlığı<input id="ss_ctaTitle" maxlength="80" placeholder="Sualınız var?"></label>
+          <label class="f">Ünvan (footer)<input id="ss_address" maxlength="120" placeholder="Bakı, Azərbaycan"></label>
+          <label class="f wide">“Sualınız var?” mətni<input id="ss_ctaText" maxlength="200" placeholder="Bizə yazın və ya zəng edin, sizə uyğun proqramı birlikdə seçək."></label>
+          <label class="f wide">Sloqan (loqonun altında)<input id="ss_slogan" maxlength="120" placeholder="Daha güclü bilik, daha böyük uğur!"></label>
+          <label class="f wide">Alt zolaq mətni (ildən sonra)<input id="ss_copyright" maxlength="120" placeholder="RARE Academy. Bütün hüquqlar qorunur."></label>
+        </div></div>
+      <div class="card" style="margin-bottom:14px"><h2>Sosial şəbəkə hesabları</h2>
+        <p class="hint">İstənilən qədər hesab əlavə edin, <b>söndürün</b> (saytda gizlənir), sıralayın və ya silin. Footer-də ikon kimi görünür.</p>
+        <div id="ss_soc"></div>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px">
+          <button class="btn ghost" type="button" data-addsoc="telegram">＋ Telegram</button><button class="btn ghost" type="button" data-addsoc="instagram">＋ Instagram</button>
+          <button class="btn ghost" type="button" data-addsoc="youtube">＋ YouTube</button><button class="btn ghost" type="button" data-addsoc="whatsapp">＋ WhatsApp</button>
+          <button class="btn ghost" type="button" data-addsoc="facebook">＋ Facebook</button><button class="btn ghost" type="button" data-addsoc="tiktok">＋ TikTok</button>
+          <button class="btn ghost" type="button" data-addsoc="linkedin">＋ LinkedIn</button><button class="btn ghost" type="button" data-addsoc="x">＋ X</button><button class="btn ghost" type="button" data-addsoc="other">＋ Digər</button>
+        </div></div>
+      <div class="card" style="margin-bottom:14px"><h2>Sürətli keçid (footer)</h2>
+        <p class="hint">Keçid: saytdakı bölmə üçün <code>#about</code>, <code>#programs</code> və s.; xarici sayt üçün <code>https://…</code>.</p>
+        <div id="ss_quick"></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="ss_addQuick" type="button">＋ Keçid əlavə et</button></div></div>
+      <div class="card" style="margin-bottom:14px"><h2>Alt zolaq linkləri</h2>
+        <p class="hint">“İstifadə şərtləri”, “Məxfilik siyasəti” kimi səhifələrin linkləri. “Kuki seçimləri” həmişə qalır.</p>
+        <div id="ss_legal"></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="ss_addLegal" type="button">＋ Link əlavə et</button></div></div>
+      <div class="row" style="gap:8px"><button class="btn ghost" id="ss_reset" type="button">Standarta qaytar</button><button class="btn" id="ss_save" type="button">Saxla</button></div>
     </section>
 
     <section id="tab-site" hidden>

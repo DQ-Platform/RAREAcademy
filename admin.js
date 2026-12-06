@@ -13,7 +13,7 @@ const h = (tag, a = {}, ...kids) => {
 const STATUS = { new: 'Yeni', contacted: 'Əlaqə saxlanıldı', enrolled: 'Qəbul olundu', rejected: 'Ləğv edildi' };
 const SEC = { home: 'Ana bölmə', programs: 'İstiqamətlər', how: 'Necə işləyir', exam: 'Sınaqlar', why: 'Niyə RARE Academy?', contact: 'Əlaqə və footer', page: 'Digər' };
 const TAGN = { h2: 'Başlıq', h3: 'Alt başlıq', h4: 'Kiçik başlıq', p: 'Mətn', small: 'Qısa mətn' };
-const TITLES = { dash: 'İdarə paneli', regs: 'Müraciətlər', users: 'İstifadəçilər', subs: 'Abunəçilər', site: 'Sayt idarəsi', chat: 'Çat (sual-cavab)', results: 'Nəticələr (məzunlar)', contacts: 'Əlaqə vasitələri', team: 'Komanda' };
+const TITLES = { dash: 'İdarə paneli', regs: 'Müraciətlər', users: 'İstifadəçilər', subs: 'Abunəçilər', site: 'Sayt idarəsi', chat: 'Çat (sual-cavab)', results: 'Nəticələr (məzunlar)', contacts: 'Əlaqə vasitələri', team: 'Komanda', siteset: 'Sayt tənzimləmələri' };
 const SLIDE_DEF = ['Gələcəyini\n*bizimlə qur!*', 'Sınaqlarla *hazırlığını*\nreal imtahan formatında yoxla', 'Peşəkar müəllimlərlə\n*uğura* birlikdə!'];
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -114,7 +114,7 @@ else {
     $('#gate').hidden = true; $('#app').hidden = false;
     $('#roleBadge').textContent = isCeo() ? 'CEO' : 'Admin'; $('#meMail').textContent = u.email;
     await loadAll();
-    try { (await import('./admin-chat.js')).start(sb, u); (await import('./admin-contacts.js')).start(sb); (await import('./admin-staff.js')).start(sb); } catch (e) { console.error('[admin] çat modulu yüklənmədi', e); }
+    try { (await import('./admin-chat.js')).start(sb, u); (await import('./admin-contacts.js')).start(sb); (await import('./admin-siteset.js')).start(sb); (await import('./admin-staff.js')).start(sb); } catch (e) { console.error('[admin] çat modulu yüklənmədi', e); }
   }
   let chain = Promise.resolve();
   sb.auth.onAuthStateChange((ev, session) => {
