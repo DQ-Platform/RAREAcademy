@@ -60,3 +60,7 @@ dialog#qsEdit{width:min(680px,96vw);max-height:94vh;border-radius:16px;overflow:
 .qa-card:not(:has(.qa-dots)) .qa-body{padding-bottom:20px}
 @media (max-width:980px){.qs-grid{grid-template-columns:1fr}.qa{position:static;order:-1}}
 @media (prefers-reduced-motion:reduce){.qa-in,.qa-live i{animation:none}}
+
+/* "Nümunə suallar" siyahısı gizlədilib (geri qaytarmaq üçün bu 2 sətri silin) */
+#qsRoot{display:none !important}
+.qs-grid{grid-template-columns:minmax(0,1fr) !important}
