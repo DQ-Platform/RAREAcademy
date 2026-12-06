@@ -199,3 +199,6 @@ dialog#imReg{width:min(480px,94vw);border-radius:16px;overflow:hidden}
 .im-xr:before{content:"Sınaq " counter(x);font-weight:700;font-size:13px;color:#14632f;min-width:58px}
 .im-rm2{width:34px;height:34px;border-radius:8px;border:0;background:#fdecea;color:#b3261e;cursor:pointer}
 @media (max-width:820px){.im-xr{grid-template-columns:auto 1fr auto}.im-xr .xd{grid-column:2/3;grid-row:2}.im-exams{grid-template-columns:1fr}}
+
+/* imtahan paneli: bütün istiqamətlər nişanları sətirlərə bölünür */
+.im-view .im-tabs{flex-wrap:wrap;justify-content:center;overflow:visible;scroll-snap-type:none}

@@ -25,7 +25,7 @@ const ic = id => `<svg aria-hidden="true"><use href="#i-${id}"/></svg>`;
 /* ---------- vəziyyət ---------- */
 const S = { title: DEF_TITLE, subtitle: DEF_SUB, list: [], curId: null, open: false, admin: false, sb: null, loaded: false, trigger: null, timer: null, hover: false, dir: null, cat: null };
 let root = null, home = null, dlgInfo = null, dlgEdit = null;
-const AUTO_MS = 1000;                                          /* ana səhifə karuseli: hər 1 saniyədən bir növbəti slayd */
+const AUTO_MS = 2500;                                          /* ana səhifə karuseli: hər 2,5 saniyədən bir növbəti slayd */
 
 /* ---------- normallaşdırma ---------- */
 const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -34,7 +34,7 @@ function normItem(p) {
   p = p || {}; const ex = p.ex || {};
   return {
     id: str(p.id, 40) || newId(), title: str(p.title, 90), sub: str(p.sub, 260), tag: str(p.tag, 32),
-    icon: ICONS[p.icon] ? p.icon : 'book', cover: okImg(p.cover) ? p.cover : '', hidden: !!p.hidden,
+    icon: ICONS[p.icon] ? p.icon : 'book', cover: okImg(p.cover) ? p.cover : '', hidden: !!p.hidden, home: p.home !== false, exam: p.exam !== false,
     info: (Array.isArray(p.info) ? p.info : []).map(b => ({ h: str(b && b.h, 120), t: String((b && b.t) || '').slice(0, 4000) })).filter(b => b.h || b.t.trim()),
     ex: {
       on: !!ex.on, date: isoOk(ex.date), until: isoOk(ex.until), note: str(ex.note, 200),
@@ -45,10 +45,18 @@ function normItem(p) {
     }
   };
 }
-const normDoc = d => { d = d || {}; return { title: str(d.title, 80) || DEF_TITLE, subtitle: str(d.subtitle, 300) || DEF_SUB, list: (Array.isArray(d.list) ? d.list : []).map(normItem).filter(x => x.title) }; };
+const normDoc = d => { d = d || {}; return { xseed: !!d.xseed, title: str(d.title, 80) || DEF_TITLE, subtitle: str(d.subtitle, 300) || DEF_SUB, list: (Array.isArray(d.list) ? d.list : []).map(normItem).filter(x => x.title) }; };
 const exOpen = it => it.ex.on && !(it.ex.until && todayISO() > it.ex.until);
 const exClosed = it => it.ex.on && !exOpen(it);
 
+/* İmtahan bölməsinin əlavə istiqamətləri (ana səhifə karuselində göstərilmir). Bir dəfə əlavə olunur; admin sonra silə bilər. */
+const EXTRAS = [['Vergi', 'chart'], ['Yüksəliş müsabiqəsi', 'trophy'], ['XİN', 'globe'], ['Hakimlik', 'scale'], ['Prokurorluq', 'shield']];
+function addExtras(d) {
+  if (d.xseed) return d;
+  EXTRAS.forEach(([title, icon]) => { if (!d.list.some(x => x.title.toLowerCase() === title.toLowerCase())) d.list.push(normItem({ id: 'x-' + title.toLowerCase().replace(/[^a-z0-9əıöüçşğ]+/gi, '-'), title, icon, home: false })); });
+  d.list.forEach(x => { if (/^(xarici dillər|şahmat dərsləri)$/i.test(x.title)) x.exam = false; });   // dil və şahmat dərsləri imtahan bölməsində göstərilmir
+  d.xseed = true; return d;
+}
 /* İlk açılışda (admin hələ heç nə saxlamayıbsa) siyahı saytdakı mövcud istiqamətlərdən götürülür */
 function seedList() {
   /* Saytdakı istiqamətlər (programs.js – standart ətraflı mətnlərlə birlikdə) başlanğıc siyahı olur */
@@ -61,8 +69,8 @@ function seedList() {
   }));
 }
 function apply(doc) {
-  const d = normDoc(doc); S.title = d.title; S.subtitle = d.subtitle; S.list = d.list; S.loaded = true;
-  if (!S.list.some(x => x.id === S.curId)) S.curId = visible()[0] ? visible()[0].id : null;
+  const d = addExtras(normDoc(doc)); S.title = d.title; S.subtitle = d.subtitle; S.list = d.list; S.loaded = true;
+  if (!S.list.some(x => x.id === S.curId)) S.curId = hv()[0] ? hv()[0].id : null;
 }
 function load() {
   const docs = window.RARE_DOCS || {};
@@ -71,7 +79,8 @@ function load() {
   render();
 }
 const visible = () => S.list.filter(x => S.admin || !x.hidden);
-const curIndex = () => Math.max(0, visible().findIndex(x => x.id === S.curId));
+const hv = () => visible().filter(x => x.home);              /* ana səhifə karuseli: yalnız "home" işarəli istiqamətlər */
+const curIndex = () => Math.max(0, hv().findIndex(x => x.id === S.curId));
 
 /* ---------- yadda saxlama (həmişə ən son sənədə tətbiq olunur) ---------- */
 async function mutate(fn, okMsg) {
@@ -80,7 +89,7 @@ async function mutate(fn, okMsg) {
     const r = await S.sb.from('site').select('data').eq('doc', 'exam').maybeSingle();
     if (r.error) throw r.error;
     const cur = r.data && r.data.data && Array.isArray(r.data.data.list) ? normDoc(r.data.data) : { title: S.title, subtitle: S.subtitle, list: JSON.parse(JSON.stringify(S.list)) };
-    fn(cur);
+    addExtras(cur); fn(cur);
     const w = await S.sb.from('site').upsert({ doc: 'exam', data: cur, updated_at: new Date().toISOString() }, { onConflict: 'doc' });
     if (w.error) throw w.error;
     (window.RARE_DOCS = window.RARE_DOCS || {}).exam = cur; S.seeded = false;
@@ -158,14 +167,14 @@ function sliderHtml(L, n, ci) {
 /* Ana səhifədəki karusel (#homeSlider) */
 function renderHome() {
   if (!home) return;
-  const L = visible(), n = L.length, ci = curIndex();
+  const L = hv(), n = L.length, ci = curIndex();
   const bar = S.admin ? `<div class="im-tools" role="toolbar" aria-label="Admin alətləri"><span class="im-mode">${ic('shield')}Admin rejimi</span>
       <button type="button" class="im-t pri" data-act="add">＋ İstiqamət əlavə et</button></div>` : '';
   home.innerHTML = bar + (n ? sliderHtml(L, n, ci)
     : `<div class="im-empty">${S.admin ? '<b>Hələ istiqamət yoxdur.</b><p>Yuxarıdakı "＋ İstiqamət əlavə et" düyməsi ilə ilk istiqaməti yaradın.</p>' : '<b>İstiqamətlər tezliklə əlavə olunacaq.</b><p>Bir az sonra yenidən yoxlayın və ya bizimlə əlaqə saxlayın.</p>'}</div>`);
 }
 /* İmtahan paneli: yalnız sınaq qeydiyyatı aktiv olan istiqamətlər → kateqoriyalar → nömrələnmiş sınaqlar */
-const panelList = () => S.admin ? visible() : visible().filter(exOpen);
+const panelList = () => visible().filter(x => x.exam);
 const priceTxt = v => { v = String(v || '').trim(); return !v ? '' : /^\d+([.,]\d+)?$/.test(v) ? v + ' AZN' : v; };
 function panelDir() {
   const L = panelList();
@@ -174,12 +183,12 @@ function panelDir() {
   return it;
 }
 function panelMain(it) {
-  if (!it) return `<div class="im-empty"><b>Hazırda aktiv sınaq qeydiyyatı yoxdur.</b><p>Yeni sınaqlar elan olunanda burada görünəcək. Sualınız varsa bizimlə əlaqə saxlayın.</p></div>`;
+  if (!it) return `<div class="im-empty"><b>İstiqamət yoxdur.</b><p>Tezliklə əlavə olunacaq.</p></div>`;
   const A = S.admin, open = exOpen(it), closed = exClosed(it), cats = it.ex.cats;
-  const head = `<div class="im-dh"><div><h2>${esc(it.title)}</h2>${open ? '<span class="im-live"><i></i>Qeydiyyat açıqdır</span>' : closed ? '<span class="im-off">Qeydiyyat bağlanıb</span>' : '<span class="im-off">Qeydiyyat passivdir</span>'}</div>
+  const head = `<div class="im-dh"><div><h2>${esc(it.title)}</h2>${open ? '<span class="im-live"><i></i>Qeydiyyat açıqdır</span>' : closed ? '<span class="im-off">Qeydiyyat bağlanıb</span>' : '<span class="im-off">Qeydiyyat tezliklə</span>'}</div>
     ${A ? `<div class="im-adm im-dadm"><label class="im-sw" title="Sınaq qeydiyyatını aç / bağla"><input type="checkbox" data-act="extoggle" data-id="${esc(it.id)}"${it.ex.on ? ' checked' : ''}><i></i><span>Qeydiyyat: <b>${it.ex.on ? (closed ? 'vaxtı bitib' : 'aktiv') : 'passiv'}</b></span></label>
       <span class="im-ab"><button type="button" data-act="edit" data-id="${esc(it.id)}">✎ Kateqoriya / sınaqları redaktə et</button></span></div>` : ''}</div>`;
-  if (!cats.length) return head + `<div class="im-empty"><b>Sınaqlar tezliklə əlavə olunacaq.</b><p>${A ? 'Yuxarıdakı "Redaktə" düyməsi ilə kateqoriya və sınaqları əlavə edin.' : 'Bir az sonra yenidən yoxlayın.'}</p></div>`;
+  if (!cats.length) return head + `<div class="im-empty"><b>Sınaqlar tezliklə əlavə olunacaq.</b><p>${A ? 'Yuxarıdakı "Redaktə" düyməsi ilə kateqoriya və sınaqları əlavə edin.' : 'Bir az sonra yenidən yoxlayın və ya bizimlə əlaqə saxlayın.'}</p></div>`;
   if (S.cat == null || !cats[S.cat]) {
     return head + `<p class="im-hint">Kateqoriyanı seçin</p><div class="im-cats">${cats.map((c, i) => `<button type="button" class="im-catc" data-act="cat" data-i="${i}"><b>${esc(c.name)}</b><span>${c.items.length} sınaq</span></button>`).join('')}</div>`;
   }
@@ -193,7 +202,7 @@ function panelMain(it) {
 function renderPanel() {
   if (!root) return;
   const L = panelList(), n = L.length, it = panelDir();
-  const tabs = n ? L.map(x => `<button type="button" role="tab" class="im-tab${x.id === S.dir ? ' on' : ''}${!exOpen(x) ? ' ghost' : ''}" aria-selected="${x.id === S.dir}" data-act="tab" data-id="${esc(x.id)}">${esc(x.title)}${exOpen(x) ? '<i title="Sınaq qeydiyyatı açıqdır"></i>' : ''}</button>`).join('') : '';
+  const tabs = n ? L.map(x => `<button type="button" role="tab" class="im-tab${x.id === S.dir ? ' on' : ''}${x.hidden ? ' ghost' : ''}" aria-selected="${x.id === S.dir}" data-act="tab" data-id="${esc(x.id)}">${esc(x.title)}${exOpen(x) ? '<i title="Sınaq qeydiyyatı açıqdır"></i>' : ''}</button>`).join('') : '';
   const bar = S.admin ? `<div class="im-tools" role="toolbar" aria-label="Admin alətləri">
       <span class="im-mode">${ic('shield')}Admin rejimi</span>
       <button type="button" class="im-t pri" data-act="add">＋ İstiqamət əlavə et</button>
@@ -216,7 +225,7 @@ function openPanel(id) { S.dir = id; S.cat = null; if (S.open) { render(); const
 
 /* ---------- naviqasiya (karusel) ---------- */
 function setCur(id, instant) {
-  S.curId = id; const L = visible(), ci = curIndex();
+  S.curId = id; const L = hv(), ci = curIndex();
   const tr = home && home.querySelector('.im-track');
   if (!tr) return renderHome();
   if (instant || reduce) tr.style.transition = 'none'; else tr.style.transition = '';
@@ -225,11 +234,11 @@ function setCur(id, instant) {
   home.querySelectorAll('.im-dot').forEach((d, i) => { d.classList.toggle('on', i === ci); i === ci ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'); });
   void L;
 }
-function go(d) { const L = visible(); if (L.length < 2) return; const i = (curIndex() + d + L.length) % L.length; setCur(L[i].id); }
+function go(d) { const L = hv(); if (L.length < 2) return; const i = (curIndex() + d + L.length) % L.length; setCur(L[i].id); }
 let homeVisible = true;
 function autoplay() {
   clearInterval(S.timer);
-  if (!home || S.admin || reduce || visible().length < 2) return;
+  if (!home || S.admin || reduce || hv().length < 2) return;
   S.timer = setInterval(() => {
     if (S.hover || document.hidden || !homeVisible || S.open || document.querySelector('dialog[open]')) return;
     go(1);
@@ -387,7 +396,7 @@ function blockRow(b) {
 const sinaqRow = x => `<div class="im-xr"><input class="xp" maxlength="20" placeholder="Qiymət (məs. 10)" value="${esc(x.price)}" aria-label="Qiymət"><input class="xd" type="date" value="${esc(x.date)}" aria-label="Tarix"><button type="button" class="im-rm2" data-rmx aria-label="Sınağı sil">✕</button></div>`;
 const catRow = c => `<div class="im-cat"><div class="im-cath"><input class="cn" maxlength="24" placeholder="Kateqoriya (məs. BB)" value="${esc(c.name)}" aria-label="Kateqoriya adı"><button type="button" class="im-rm2" data-rmcat aria-label="Kateqoriyanı sil">🗑</button></div><div class="im-xs">${c.items.map(sinaqRow).join('')}</div><button type="button" class="im-t sm" data-addx>＋ Sınaq</button></div>`;
 function openEditor(id) {
-  const isNew = !id, it = isNew ? normItem({ id: newId(), title: '', info: [], ex: {} }) : S.list.find(p => p.id === id); if (!it) return;
+  const isNew = !id, it = isNew ? normItem({ id: newId(), title: '', info: [], ex: {}, home: false }) : S.list.find(p => p.id === id); if (!it) return;
   const d = editorDialog(); let cover = it.cover, icon = it.icon;
   const icons = Object.keys(ICONS).map(k => `<button type="button" class="im-ico${k === icon ? ' on' : ''}" data-ico="${k}" title="${esc(ICONS[k])}" aria-label="${esc(ICONS[k])}"><svg aria-hidden="true"><use href="#i-${k}"/></svg></button>`).join('');
   d.dataset.dirty = '0';
@@ -409,6 +418,8 @@ function openEditor(id) {
         <small>Bitmə tarixi keçəndə qeydiyyat avtomatik bağlanır.</small>
         <div class="im-f"><span>Kateqoriyalar və sınaqlar <small>(məs. BB, BA, AB, AC – hər kateqoriyada sınaqlar avtomatik 1, 2, 3… nömrələnir)</small></span>
           <div id="imCats">${it.ex.cats.map(catRow).join('')}</div><button type="button" class="im-t" data-addcat>＋ Kateqoriya əlavə et</button></div></fieldset>
+      <label class="im-sw"><input type="checkbox" name="exam"${it.exam ? ' checked' : ''}><i></i><span>İmtahan bölməsində göstər</span></label>
+      <label class="im-sw"><input type="checkbox" name="home"${it.home ? ' checked' : ''}><i></i><span>Ana səhifə karuselində göstər <small>(söndürülsə yalnız İmtahan bölməsində görünür)</small></span></label>
       <label class="im-sw"><input type="checkbox" name="hidden"${it.hidden ? ' checked' : ''}><i></i><span>Gizli saxla <small>(yalnız admin görür)</small></span></label>
       <p class="im-err" id="imErr" role="alert"></p>
     </div>
@@ -444,7 +455,7 @@ function openEditor(id) {
     const exon = fd.get('exon') === 'on', exdate = isoOk(fd.get('exdate')), exuntil = isoOk(fd.get('exuntil'));
     if (exdate && exuntil && exuntil > exdate) { err.textContent = 'Qeydiyyat bitmə tarixi sınaq tarixindən sonra ola bilməz.'; return; }
     const upd = normItem({
-      id: it.id, title, sub: fd.get('sub'), tag: fd.get('tag'), icon, cover, hidden: fd.get('hidden') === 'on',
+      id: it.id, title, sub: fd.get('sub'), tag: fd.get('tag'), icon, cover, hidden: fd.get('hidden') === 'on', home: fd.get('home') === 'on', exam: fd.get('exam') === 'on',
       info: [...d.querySelectorAll('.im-blk')].map(r => ({ h: r.querySelector('.bh').value, t: r.querySelector('.bt').value })),
       ex: { on: exon, date: exdate, until: exuntil, note: fd.get('exnote'),
         cats: [...d.querySelectorAll('.im-cat')].map(r => ({ name: r.querySelector('.cn').value, items: [...r.querySelectorAll('.im-xr')].map(q => ({ price: q.querySelector('.xp').value, date: q.querySelector('.xd').value })) })) }
@@ -481,7 +492,7 @@ async function onClick(e) {
     case 'back': history.length > 1 && location.hash === '#imtahan' && history.state && history.state.im ? history.back() : closeView(); break;
     case 'prev': go(-1); break;
     case 'next': go(1); break;
-    case 'dot': { const x = visible()[+b.dataset.i]; if (x) setCur(x.id); break; }
+    case 'dot': { const x = hv()[+b.dataset.i]; if (x) setCur(x.id); break; }
     case 'tab': S.dir = id; S.cat = null; renderPanel(); break;
     case 'cat': S.cat = +b.dataset.i; renderPanel(); { const sc = root.querySelector('.im-scroll'); if (sc) sc.scrollTop = 0; } break;
     case 'catback': S.cat = null; renderPanel(); break;
@@ -528,7 +539,7 @@ function ensureHomeWhenReady() {
 window.addEventListener('rare:site', load);
 window.addEventListener('rare:role', e => {
   const was = S.admin; S.admin = !!(e.detail && e.detail.on); S.sb = (e.detail && e.detail.sb) || S.sb;
-  if (S.admin !== was) { if (!visible().some(x => x.id === S.curId)) S.curId = visible()[0] ? visible()[0].id : null; render(); }
+  if (S.admin !== was) { if (!hv().some(x => x.id === S.curId)) S.curId = hv()[0] ? hv()[0].id : null; render(); }
 });
 if (window.RARE_ADMIN) { S.admin = !!window.RARE_ADMIN.on; S.sb = window.RARE_ADMIN.sb || null; }
 ensureHomeWhenReady();
