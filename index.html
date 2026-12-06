@@ -440,8 +440,13 @@ footer{padding-top:64px}
 <link rel="stylesheet" href="theme-official.css">
 <link rel="stylesheet" href="imtahan.css">
 <link rel="stylesheet" href="suallar.css">
+<link rel="preload" as="image" href="rare-academy-logo.png">
+<link rel="stylesheet" href="preloader.css">
+<script>document.documentElement.classList.add("rp-lock")</script>
 </head>
 <body>
+<div id="rare-pre" role="status" aria-live="polite" aria-label="RARE Academy yüklənir"><div class="rp-box"><i class="rp-head"></i><i class="rp-name"></i><i class="rp-sub"></i></div><div class="rp-bar"><b></b></div></div>
+<noscript><style>#rare-pre{display:none}html.rp-lock,html.rp-lock body{overflow:auto}</style></noscript>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
 <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a2 2 0 0 1-2.06 0L2 7"/></symbol>
@@ -953,5 +958,6 @@ $('#year').textContent = new Date().getFullYear();
 <script type="module" src="suallar.js"></script>
 <script type="module" src="chat.js"></script>
 <script src="nav-pro.js" defer></script>
+<script src="preloader.js"></script>
 </body>
 </html>
