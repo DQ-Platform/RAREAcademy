@@ -76,7 +76,7 @@ function render() {
   const L = S.list.filter(x => !S.subj || x.subject === S.subj);
   const shown = L.slice(0, S.shown);
   const answered = S.list.filter(x => S.picked[x.id] != null), right = answered.filter(x => S.picked[x.id] === x.ans).length;
-  const bar = S.admin ? `<div class="im-tools" role="toolbar" aria-label="Admin alətləri"><span class="im-mode">${ic('shield')}Admin rejimi</span><button type="button" class="im-t pri" data-act="add">＋ Sual əlavə et</button></div>` : '';
+  const bar = S.admin ? `<div class="im-tools" role="toolbar" aria-label="Admin alətləri"><span class="im-mode">${ic('shield')}Admin rejimi</span><button type="button" class="im-t pri" data-act="add">＋ Sual əlavə et</button><button type="button" class="im-t" data-act="toggleqs" title="${qsOff() ? 'Bölməni ziyarətçilərə yenidən göstər' : 'Bölməni ziyarətçilərdən gizlət (suallar silinmir)'}">${qsOff() ? '👁 Göstər' : '🙈 Gizlət'}</button>${qsOff() ? '<span class="im-mode">Ziyarətçilərə gizlidir</span>' : ''}</div>` : '';
   const chips = subjects.length > 1 ? `<div class="qs-chips" role="tablist" aria-label="Fənn">${['', ...subjects].map(s => `<button type="button" role="tab" class="qs-chip${s === S.subj ? ' on' : ''}" aria-selected="${s === S.subj}" data-act="subj" data-s="${esc(s)}">${s ? esc(s) : 'Hamısı'}</button>`).join('')}</div>` : '';
   root.innerHTML = `<div class="sec-head"><div><p class="eyebrow dark">Nümunə suallar</p><h2 id="qsTitle">Bilik səviyyəni yoxla</h2><p class="sec-sub">Variantı seçin – düzgün cavab dərhal göstərilir.</p></div></div>
     ${bar}${chips}
@@ -123,6 +123,25 @@ function openEditor(id) {
 }
 
 /* ---------- klik idarəsi ---------- */
+
+/* Bölməni ziyarətçilərdən gizlət / yenidən göstər (admin paneldəki "Sayt tənzimləmələri" ilə eyni ayar: siteSet.showQuestions) */
+const qsOff = () => document.documentElement.classList.contains('qs-off');
+async function toggleSection() {
+  if (!S.sb || !S.admin) { say('Dəyişiklik üçün admin kimi daxil olun.'); return; }
+  const hide = !qsOff();
+  if (hide && !confirm('“Nümunə suallar” bölməsi ziyarətçilərdən gizlədilsin? Suallar silinmir, istənilən vaxt yenidən göstərə bilərsiniz.')) return;
+  try {
+    const r = await S.sb.from('site').select('data').eq('doc', 'settings').maybeSingle();
+    if (r.error) throw r.error;
+    const cur = (r.data && r.data.data) || {};
+    const merged = { ...cur, siteSet: { ...(cur.siteSet || {}), showQuestions: !hide } };
+    const w = await S.sb.from('site').upsert({ doc: 'settings', data: merged, updated_at: new Date().toISOString() }, { onConflict: 'doc' });
+    if (w.error) throw w.error;
+    document.documentElement.classList.toggle('qs-off', hide);
+    if (window.__rareSettingsSync) window.__rareSettingsSync(merged);
+    render(); say(hide ? 'Bölmə ziyarətçilərdən gizlədildi ✓ (siz admin kimi görürsünüz)' : 'Bölmə yenidən göstərilir ✓');
+  } catch (e) { console.error('[RARE suallar]', e); say('Saxlamaq alınmadı (' + (e.code || e.message || 'xəta') + ').'); }
+}
 async function onClick(e) {
   const b = e.target.closest('[data-act]'); if (!b) return; const id = b.dataset.id;
   switch (b.dataset.act) {
@@ -130,6 +149,7 @@ async function onClick(e) {
     case 'subj': S.subj = b.dataset.s; S.shown = PAGE; render(); break;
     case 'more': S.shown += PAGE; render(); break;
     case 'add': openEditor(null); break;
+    case 'toggleqs': await toggleSection(); break;
     case 'edit': openEditor(id); break;
     case 'up': case 'down': await mutate(d => { const i = d.list.findIndex(x => x.id === id), j = i + (b.dataset.act === 'up' ? -1 : 1); if (i >= 0 && j >= 0 && j < d.list.length) { const [m] = d.list.splice(i, 1); d.list.splice(j, 0, m); } }, 'Sıra dəyişdi ✓'); break;
     case 'del': if (confirm('Bu sual silinsin? Əməliyyat geri qaytarılmır.')) await mutate(d => { d.list = d.list.filter(x => x.id !== id); }, 'Silindi ✓'); break;
