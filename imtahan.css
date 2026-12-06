@@ -43,7 +43,7 @@ html.im-open .rail{display:none!important}
 /* karusel */
 .im-slider{position:relative}
 .im-vp{overflow:hidden;padding:8px 6px 32px;margin:0 -6px;touch-action:pan-y}
-.im-track{display:flex;transition:transform .55s cubic-bezier(.22,.75,.2,1);will-change:transform}
+.im-track{display:flex;transition:transform .45s cubic-bezier(.22,.75,.2,1);will-change:transform}
 .im-slide{flex:0 0 100%;min-width:0;padding:0 6px}
 .im-card{display:grid;grid-template-columns:minmax(0,45fr) minmax(0,55fr);background:#fff;border-radius:28px;border-top:3px solid #2d5fb8;box-shadow:0 18px 46px #0a1a3a22,0 2px 8px #0a1a3a12;overflow:hidden;min-height:340px}
 .im-media{position:relative;min-height:260px;background:linear-gradient(135deg,#0f2a4d 0%,#0a3f86 55%,#0a74d6 100%);background-size:cover;background-position:center;display:grid;place-items:center;overflow:hidden}
@@ -155,3 +155,47 @@ dialog#imEdit.sm,dialog#imEdit:has(.im-ed.sm){width:min(520px,94vw)}
   .nav-shell .menu .acct-in{margin-left:6px}.nav-shell .menu .reg{margin-left:8px}
   .nav-shell .menu .acct-in .btn,.nav-shell .menu .reg .btn{padding-left:14px;padding-right:14px;white-space:nowrap}
 }
+
+/* ---- ana səhifədəki karusel ---- */
+.programs .im-home{margin-top:8px}
+.im-home .im-vp{padding-top:14px}
+.im-home .im-tools{max-width:max-content;margin:0 auto 14px;background:#fff;border:1px dashed #b6c6e6}
+.im-home .im-tools .im-t{background:#fff;border-color:#c9d8f3;color:#0A1A3A}
+.im-home .im-tools .im-t.pri{background:#0042AC;border-color:#0042AC;color:#fff}
+.im-home .im-mode{color:#8a6a2c}
+.im-home .im-body p{margin:0}
+@media (max-width:820px){.im-home .im-nav{margin-top:-14px}}
+
+/* ---- imtahan paneli: istiqamət → kateqoriya → sınaqlar ---- */
+.im-dh{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.im-dh h2{font-size:clamp(24px,3.4vw,32px);font-weight:800;color:#0A1A3A;margin-bottom:6px}
+.im-dadm{margin:0;padding:0;border:0}
+.im-hint{text-align:center;color:#5d6f93;font-weight:600;margin:6px 0 16px}
+.im-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.im-catc{display:grid;gap:6px;justify-items:center;padding:28px 16px;border:0;border-radius:20px;background:#fff;box-shadow:0 10px 28px #0a1a3a1c;cursor:pointer;font-family:inherit;border-top:3px solid #2d5fb8;transition:transform .2s,box-shadow .2s}
+.im-catc:hover{transform:translateY(-4px);box-shadow:0 16px 34px #0a1a3a30}
+.im-catc b{font-size:32px;font-weight:800;color:#0A2A66;letter-spacing:.02em}
+.im-catc span{color:#5d6f93;font-weight:600;font-size:14.5px}
+.im-crumb{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:18px}
+.im-crumb h3{font-size:20px;color:#0A1A3A;font-weight:600}.im-crumb h3 b{color:#0042AC;font-weight:800}
+.im-back2{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #c9d8f3;background:#fff;color:#0A1A3A;padding:8px 14px 8px 10px;border-radius:999px;font:600 14px inherit;font-family:inherit;cursor:pointer}
+.im-back2:hover{border-color:#0042AC;color:#0042AC}.im-back2 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
+.im-exams{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.im-exc{display:flex;flex-direction:column;gap:14px;min-height:170px;padding:18px 20px 22px;background:#fff;border-radius:20px;box-shadow:0 10px 28px #0a1a3a1c;border-top:3px solid #2d5fb8}
+.im-exc header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.im-en{font-size:21px;font-weight:800;color:#0A1A3A}
+.im-pr{flex:none;background:#fff4dc;color:#7a5200;font-weight:800;font-size:15px;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.im-exc time{color:#5d6f93;font-size:14.5px}
+.im-ec{margin-top:auto;display:flex;justify-content:center}
+.im-btn[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+dialog#imReg{width:min(480px,94vw);border-radius:16px;overflow:hidden}
+.im-sum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:#f4f8ff;border:1px solid #d5e2fa;border-radius:12px;color:#0A1A3A}
+.im-wa{justify-self:center;text-decoration:none}
+.im-t.sm{padding:6px 12px;font-size:13px;justify-self:start}
+.im-cat{display:grid;gap:8px;padding:12px;margin-bottom:10px;border:1px solid #cfe3d6;border-radius:12px;background:#fff}
+.im-cath,.im-xr{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.im-xs{display:grid;gap:8px;counter-reset:x}
+.im-xr{grid-template-columns:auto 1fr 1fr auto;counter-increment:x}
+.im-xr:before{content:"Sınaq " counter(x);font-weight:700;font-size:13px;color:#14632f;min-width:58px}
+.im-rm2{width:34px;height:34px;border-radius:8px;border:0;background:#fdecea;color:#b3261e;cursor:pointer}
+@media (max-width:820px){.im-xr{grid-template-columns:auto 1fr auto}.im-xr .xd{grid-column:2/3;grid-row:2}.im-exams{grid-template-columns:1fr}}

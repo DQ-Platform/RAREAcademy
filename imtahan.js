@@ -9,6 +9,7 @@
    • Məlumat Supabase "site" cədvəlində doc='exam' sətrində saxlanılır (bir dəfəlik: supabase-exam.sql).
    ===================================================================== */
 import { ICONS, okImg, newId, state as PS } from './programs.js';
+import { contacts, waUrl } from './contacts.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,13 +18,14 @@ const say = m => { if (typeof toast === 'function') toast(m); else console.log(m
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const EXAM_PREFIX = 'Sınaq imtahanı · ';
 const DEF_TITLE = 'İmtahan';
-const DEF_SUB = 'İstiqaməti seçin: dərslərə qeydiyyatdan keçin, ətraflı məlumatla tanış olun və sınaq imtahanına yazılın.';
+const DEF_SUB = 'İstiqamət və kateqoriyanı seçin, sınaqların nömrəsinə baxın və qeydiyyatdan keçin.';
 const svg = id => `<svg aria-hidden="true"><use href="#i-${ICONS[id] ? id : 'book'}"/></svg>`;
 const ic = id => `<svg aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
 /* ---------- vəziyyət ---------- */
-const S = { title: DEF_TITLE, subtitle: DEF_SUB, list: [], curId: null, open: false, admin: false, sb: null, loaded: false, trigger: null, timer: null, hover: false };
-let root = null, dlgInfo = null, dlgEdit = null;
+const S = { title: DEF_TITLE, subtitle: DEF_SUB, list: [], curId: null, open: false, admin: false, sb: null, loaded: false, trigger: null, timer: null, hover: false, dir: null, cat: null };
+let root = null, home = null, dlgInfo = null, dlgEdit = null;
+const AUTO_MS = 1000;                                          /* ana səhifə karuseli: hər 1 saniyədən bir növbəti slayd */
 
 /* ---------- normallaşdırma ---------- */
 const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -34,7 +36,13 @@ function normItem(p) {
     id: str(p.id, 40) || newId(), title: str(p.title, 90), sub: str(p.sub, 260), tag: str(p.tag, 32),
     icon: ICONS[p.icon] ? p.icon : 'book', cover: okImg(p.cover) ? p.cover : '', hidden: !!p.hidden,
     info: (Array.isArray(p.info) ? p.info : []).map(b => ({ h: str(b && b.h, 120), t: String((b && b.t) || '').slice(0, 4000) })).filter(b => b.h || b.t.trim()),
-    ex: { on: !!ex.on, date: isoOk(ex.date), until: isoOk(ex.until), note: str(ex.note, 200) }
+    ex: {
+      on: !!ex.on, date: isoOk(ex.date), until: isoOk(ex.until), note: str(ex.note, 200),
+      cats: (Array.isArray(ex.cats) ? ex.cats : []).slice(0, 24).map(c => ({
+        name: str(c && c.name, 24),
+        items: (Array.isArray(c && c.items) ? c.items : []).slice(0, 60).map(x => ({ price: str(x && x.price, 20), date: isoOk(x && x.date) }))
+      })).filter(c => c.name)
+    }
   };
 }
 const normDoc = d => { d = d || {}; return { title: str(d.title, 80) || DEF_TITLE, subtitle: str(d.subtitle, 300) || DEF_SUB, list: (Array.isArray(d.list) ? d.list : []).map(normItem).filter(x => x.title) }; };
@@ -60,7 +68,7 @@ function load() {
   const docs = window.RARE_DOCS || {};
   if (docs.exam && Array.isArray(docs.exam.list)) apply(docs.exam);
   else { apply({ list: seedList() }); S.seeded = true; }
-  if (S.open) render();
+  render();
 }
 const visible = () => S.list.filter(x => S.admin || !x.hidden);
 const curIndex = () => Math.max(0, visible().findIndex(x => x.id === S.curId));
@@ -90,16 +98,23 @@ function ensureView() {
   root.setAttribute('role', 'region'); root.setAttribute('aria-label', 'İmtahan');
   document.body.append(root);
   root.addEventListener('click', onClick);
-  root.addEventListener('keydown', e => {
+  return root;
+}
+function ensureHome() {
+  if (home) return home;
+  home = document.getElementById('homeSlider'); if (!home) return null;
+  home.addEventListener('click', onClick);
+  home.addEventListener('keydown', e => {
     if (e.target.closest('input,textarea,select')) return;
     if (e.key === 'ArrowLeft') { go(-1); e.preventDefault(); } else if (e.key === 'ArrowRight') { go(1); e.preventDefault(); }
   });
-  root.addEventListener('mouseenter', () => { S.hover = true; });
-  root.addEventListener('mouseleave', () => { S.hover = false; });
-  root.addEventListener('focusin', () => { S.hover = true; });
-  root.addEventListener('focusout', () => { S.hover = false; });
-  swipe(root);
-  return root;
+  home.addEventListener('mouseenter', () => { S.hover = true; });
+  home.addEventListener('mouseleave', () => { S.hover = false; });
+  home.addEventListener('focusin', () => { S.hover = true; });
+  home.addEventListener('focusout', () => { S.hover = false; });
+  swipe(home);
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { homeVisible = es[0].isIntersecting; }, { threshold: 0.2 }).observe(home);
+  return home;
 }
 function place() {
   if (!root) return;
@@ -133,22 +148,56 @@ function slideHtml(it, i, n) {
   return `<article class="im-slide" id="imS-${esc(it.id)}" role="group" aria-roledescription="slayd" aria-label="${i + 1} / ${n}: ${esc(it.title)}"${active ? '' : ' inert aria-hidden="true"'}>
     <div class="im-card">${media}<div class="im-body">${meta}<h2>${esc(it.title)}</h2>${it.sub ? `<p>${esc(it.sub)}</p>` : ''}${btns}${adm}</div></div></article>`;
 }
-function render() {
-  if (!root) return;
+function sliderHtml(L, n, ci) {
+  return `<section class="im-slider" aria-roledescription="karusel" aria-label="İstiqamətlər">
+      <div class="im-vp"><div class="im-track" style="transform:translateX(${-ci * 100}%)">${L.map((it, i) => slideHtml(it, i, n)).join('')}</div></div>
+      ${n > 1 ? `<div class="im-nav"><button type="button" class="im-ar" data-act="prev" aria-label="Əvvəlki">${ic('left')}</button>
+        <div class="im-dots" role="tablist" aria-label="Slaydlar">${L.map((it, i) => `<button type="button" class="im-dot${i === ci ? ' on' : ''}" data-act="dot" data-i="${i}" aria-label="${i + 1}. ${esc(it.title)}"${i === ci ? ' aria-current="true"' : ''}></button>`).join('')}</div>
+        <button type="button" class="im-ar" data-act="next" aria-label="Sonrakı">${ic('right')}</button></div>` : ''}</section>`;
+}
+/* Ana səhifədəki karusel (#homeSlider) */
+function renderHome() {
+  if (!home) return;
   const L = visible(), n = L.length, ci = curIndex();
-  const live = L.filter(exOpen);
-  const tabs = n ? L.map(it => `<button type="button" role="tab" class="im-tab${it.id === S.curId ? ' on' : ''}${it.hidden ? ' ghost' : ''}" aria-selected="${it.id === S.curId}" data-act="tab" data-id="${esc(it.id)}">${esc(it.title)}${exOpen(it) ? '<i title="Sınaq qeydiyyatı açıqdır"></i>' : ''}</button>`).join('') : '';
+  const bar = S.admin ? `<div class="im-tools" role="toolbar" aria-label="Admin alətləri"><span class="im-mode">${ic('shield')}Admin rejimi</span>
+      <button type="button" class="im-t pri" data-act="add">＋ İstiqamət əlavə et</button></div>` : '';
+  home.innerHTML = bar + (n ? sliderHtml(L, n, ci)
+    : `<div class="im-empty">${S.admin ? '<b>Hələ istiqamət yoxdur.</b><p>Yuxarıdakı "＋ İstiqamət əlavə et" düyməsi ilə ilk istiqaməti yaradın.</p>' : '<b>İstiqamətlər tezliklə əlavə olunacaq.</b><p>Bir az sonra yenidən yoxlayın və ya bizimlə əlaqə saxlayın.</p>'}</div>`);
+}
+/* İmtahan paneli: yalnız sınaq qeydiyyatı aktiv olan istiqamətlər → kateqoriyalar → nömrələnmiş sınaqlar */
+const panelList = () => S.admin ? visible() : visible().filter(exOpen);
+const priceTxt = v => { v = String(v || '').trim(); return !v ? '' : /^\d+([.,]\d+)?$/.test(v) ? v + ' AZN' : v; };
+function panelDir() {
+  const L = panelList();
+  let it = L.find(x => x.id === S.dir);
+  if (!it) { it = L[0] || null; S.dir = it ? it.id : null; S.cat = null; }
+  return it;
+}
+function panelMain(it) {
+  if (!it) return `<div class="im-empty"><b>Hazırda aktiv sınaq qeydiyyatı yoxdur.</b><p>Yeni sınaqlar elan olunanda burada görünəcək. Sualınız varsa bizimlə əlaqə saxlayın.</p></div>`;
+  const A = S.admin, open = exOpen(it), closed = exClosed(it), cats = it.ex.cats;
+  const head = `<div class="im-dh"><div><h2>${esc(it.title)}</h2>${open ? '<span class="im-live"><i></i>Qeydiyyat açıqdır</span>' : closed ? '<span class="im-off">Qeydiyyat bağlanıb</span>' : '<span class="im-off">Qeydiyyat passivdir</span>'}</div>
+    ${A ? `<div class="im-adm im-dadm"><label class="im-sw" title="Sınaq qeydiyyatını aç / bağla"><input type="checkbox" data-act="extoggle" data-id="${esc(it.id)}"${it.ex.on ? ' checked' : ''}><i></i><span>Qeydiyyat: <b>${it.ex.on ? (closed ? 'vaxtı bitib' : 'aktiv') : 'passiv'}</b></span></label>
+      <span class="im-ab"><button type="button" data-act="edit" data-id="${esc(it.id)}">✎ Kateqoriya / sınaqları redaktə et</button></span></div>` : ''}</div>`;
+  if (!cats.length) return head + `<div class="im-empty"><b>Sınaqlar tezliklə əlavə olunacaq.</b><p>${A ? 'Yuxarıdakı "Redaktə" düyməsi ilə kateqoriya və sınaqları əlavə edin.' : 'Bir az sonra yenidən yoxlayın.'}</p></div>`;
+  if (S.cat == null || !cats[S.cat]) {
+    return head + `<p class="im-hint">Kateqoriyanı seçin</p><div class="im-cats">${cats.map((c, i) => `<button type="button" class="im-catc" data-act="cat" data-i="${i}"><b>${esc(c.name)}</b><span>${c.items.length} sınaq</span></button>`).join('')}</div>`;
+  }
+  const c = cats[S.cat];
+  return head + `<div class="im-crumb"><button type="button" class="im-back2" data-act="catback">${ic('left')}Kateqoriyalar</button><h3>${esc(it.title)} · <b>${esc(c.name)}</b></h3></div>
+    ${c.items.length ? `<div class="im-exams">${c.items.map((x, j) => `<article class="im-exc"><header><span class="im-en">Sınaq ${j + 1}</span>${x.price ? `<span class="im-pr">${esc(priceTxt(x.price))}</span>` : ''}</header>
+      ${x.date ? `<time datetime="${esc(x.date)}">${esc(x.date)}</time>` : ''}
+      <div class="im-ec"><button type="button" class="im-btn pri" data-act="sreg" data-id="${esc(it.id)}" data-c="${S.cat}" data-n="${j}"${open ? '' : ' disabled'}>Qeydiyyatdan keç</button></div></article>`).join('')}</div>`
+      : '<div class="im-empty"><b>Bu kateqoriyada sınaq yoxdur.</b></div>'}`;
+}
+function renderPanel() {
+  if (!root) return;
+  const L = panelList(), n = L.length, it = panelDir();
+  const tabs = n ? L.map(x => `<button type="button" role="tab" class="im-tab${x.id === S.dir ? ' on' : ''}${!exOpen(x) ? ' ghost' : ''}" aria-selected="${x.id === S.dir}" data-act="tab" data-id="${esc(x.id)}">${esc(x.title)}${exOpen(x) ? '<i title="Sınaq qeydiyyatı açıqdır"></i>' : ''}</button>`).join('') : '';
   const bar = S.admin ? `<div class="im-tools" role="toolbar" aria-label="Admin alətləri">
       <span class="im-mode">${ic('shield')}Admin rejimi</span>
       <button type="button" class="im-t pri" data-act="add">＋ İstiqamət əlavə et</button>
       <button type="button" class="im-t" data-act="head">✎ Başlığı dəyiş</button></div>` : '';
-  const strip = live.length ? `<div class="im-strip" role="status">${ic('target')}<span><b>Sınaq qeydiyyatı aktivdir:</b> ${live.map(x => esc(x.title)).join(', ')}</span></div>` : '';
-  const slider = n ? `<section class="im-slider" aria-roledescription="karusel" aria-label="İstiqamətlər">
-      <div class="im-vp"><div class="im-track" style="transform:translateX(${-ci * 100}%)">${L.map((it, i) => slideHtml(it, i, n)).join('')}</div></div>
-      ${n > 1 ? `<div class="im-nav"><button type="button" class="im-ar" data-act="prev" aria-label="Əvvəlki">${ic('left')}</button>
-        <div class="im-dots" role="tablist" aria-label="Slaydlar">${L.map((it, i) => `<button type="button" class="im-dot${i === ci ? ' on' : ''}" data-act="dot" data-i="${i}" aria-label="${i + 1}. ${esc(it.title)}"${i === ci ? ' aria-current="true"' : ''}></button>`).join('')}</div>
-        <button type="button" class="im-ar" data-act="next" aria-label="Sonrakı">${ic('right')}</button></div>` : ''}</section>`
-    : `<div class="im-empty">${S.admin ? '<b>Hələ istiqamət yoxdur.</b><p>Yuxarıdakı "＋ İstiqamət əlavə et" düyməsi ilə ilk istiqaməti yaradın.</p>' : '<b>İstiqamətlər tezliklə əlavə olunacaq.</b><p>Bir az sonra yenidən yoxlayın və ya bizimlə əlaqə saxlayın.</p>'}</div>`;
   const keep = root.querySelector('.im-scroll'), st = keep ? keep.scrollTop : 0;
   root.innerHTML = `<div class="im-scroll"><header class="im-hero"><div class="im-wrap">
       <button type="button" class="im-back" data-act="back">${ic('left')}Ana səhifə</button>
@@ -156,32 +205,35 @@ function render() {
       <h1 id="imTitle" tabindex="-1">${esc(S.title)}</h1><p class="im-sub">${esc(S.subtitle)}</p>
       ${n ? `<div class="im-tabs" role="tablist" aria-label="İstiqamətlər">${tabs}</div>` : ''}${bar}
     </div></header>
-    <main class="im-wrap im-main">${strip}${slider}</main></div>`;
+    <main class="im-wrap im-main">${panelMain(it)}</main></div>`;
   const sc = root.querySelector('.im-scroll'); if (sc) sc.scrollTop = st;
-  const act = root.querySelector('.im-tab.on'); if (act && act.scrollIntoView) { const tb = act.parentElement; if (tb) tb.scrollLeft = Math.max(0, act.offsetLeft - tb.clientWidth / 2 + act.clientWidth / 2); }
-  autoplay();
+  const act = root.querySelector('.im-tab.on'); if (act) { const tb = act.parentElement; if (tb) tb.scrollLeft = Math.max(0, act.offsetLeft - tb.clientWidth / 2 + act.clientWidth / 2); }
 }
+function render() { renderPanel(); renderHome(); autoplay(); }
+
+/* Karusel / ətraflı məlumat → imtahan paneli (həmin istiqamət açılır) */
+function openPanel(id) { S.dir = id; S.cat = null; if (S.open) { render(); const sc = root.querySelector('.im-scroll'); if (sc) sc.scrollTop = 0; } else openView(true); }
 
 /* ---------- naviqasiya (karusel) ---------- */
 function setCur(id, instant) {
   S.curId = id; const L = visible(), ci = curIndex();
-  const tr = root && root.querySelector('.im-track');
-  if (!tr) return render();
+  const tr = home && home.querySelector('.im-track');
+  if (!tr) return renderHome();
   if (instant || reduce) tr.style.transition = 'none'; else tr.style.transition = '';
   tr.style.transform = `translateX(${-ci * 100}%)`;
-  root.querySelectorAll('.im-slide').forEach((s, i) => { const on = i === ci; s.toggleAttribute('inert', !on); on ? s.removeAttribute('aria-hidden') : s.setAttribute('aria-hidden', 'true'); });
-  root.querySelectorAll('.im-dot').forEach((d, i) => { d.classList.toggle('on', i === ci); i === ci ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'); });
-  root.querySelectorAll('.im-tab').forEach(t => { const on = t.dataset.id === id; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); if (on && t.parentElement) t.parentElement.scrollTo({ left: Math.max(0, t.offsetLeft - t.parentElement.clientWidth / 2 + t.clientWidth / 2), behavior: reduce ? 'auto' : 'smooth' }); });
+  home.querySelectorAll('.im-slide').forEach((s, i) => { const on = i === ci; s.toggleAttribute('inert', !on); on ? s.removeAttribute('aria-hidden') : s.setAttribute('aria-hidden', 'true'); });
+  home.querySelectorAll('.im-dot').forEach((d, i) => { d.classList.toggle('on', i === ci); i === ci ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'); });
   void L;
 }
 function go(d) { const L = visible(); if (L.length < 2) return; const i = (curIndex() + d + L.length) % L.length; setCur(L[i].id); }
+let homeVisible = true;
 function autoplay() {
   clearInterval(S.timer);
-  if (!S.open || S.admin || reduce || visible().length < 2) return;
+  if (!home || S.admin || reduce || visible().length < 2) return;
   S.timer = setInterval(() => {
-    if (S.hover || document.hidden || document.querySelector('dialog[open]')) return;
+    if (S.hover || document.hidden || !homeVisible || S.open || document.querySelector('dialog[open]')) return;
     go(1);
-  }, 7500);
+  }, AUTO_MS);
 }
 function swipe(el) {
   let x0 = 0, y0 = 0, on = false;
@@ -203,7 +255,7 @@ function openView(push) {
 }
 function closeView(fromHash) {
   if (!S.open) return;
-  S.open = false; clearInterval(S.timer); root.hidden = true;
+  S.open = false; root.hidden = true; autoplay();
   document.documentElement.classList.remove('im-open');
   document.title = DOC_TITLE;
   document.querySelectorAll('.menu > li > a').forEach(a => { if (a.dataset.im === 'open') a.classList.remove('active'); });
@@ -233,6 +285,29 @@ function openRegister(it, exam) {
   }));
 })();
 
+/* ---------- sınaq qeydiyyatı: ad-soyad → WhatsApp hazır mesaj ---------- */
+let dlgReg = null;
+function openExamReg(it, ci, n) {
+  const c = it.ex.cats[ci], x = c && c.items[n]; if (!x) return;
+  if (!dlgReg) { dlgReg = document.createElement('dialog'); dlgReg.id = 'imReg'; dlgReg.setAttribute('aria-labelledby', 'imRegT'); document.body.append(dlgReg); dlgReg.addEventListener('click', e => { if (e.target === dlgReg || e.target.closest('[data-x]')) dlgReg.close(); }); }
+  const label = `${it.title} · Sınaq ${n + 1} · ${c.name}`;
+  dlgReg.innerHTML = `<form class="im-ed sm" novalidate><header><h3 id="imRegT">Sınaq qeydiyyatı</h3><button type="button" class="im-x" data-x aria-label="Bağla">✕</button></header>
+    <div class="im-edb"><div class="im-sum"><b>${esc(label)}</b>${x.price ? `<span class="im-pr">${esc(priceTxt(x.price))}</span>` : ''}</div>
+    <label>Ad və soyad<input name="name" maxlength="80" autocomplete="name" required placeholder="Məs. Aysel Məmmədova"></label>
+    <p class="im-err" id="imRegErr" role="alert"></p><a class="im-btn pri im-wa" id="imRegLink" hidden target="_blank" rel="noopener">WhatsApp-ı aç</a></div>
+    <footer><button type="button" class="im-t" data-x>Ləğv et</button><button type="submit" class="im-t pri">Davam et</button></footer></form>`;
+  const f = dlgReg.querySelector('form'), err = f.querySelector('#imRegErr');
+  f.addEventListener('submit', e => {
+    e.preventDefault(); const name = str(f.name.value, 80).replace(/\s+/g, ' ');
+    if (name.length < 3 || !/\s/.test(name)) { err.textContent = 'Ad və soyadınızı yazın.'; f.name.focus(); return; }
+    let url = ''; try { if (contacts().wa) url = waUrl(`Salam mən ${it.title} üzrə Sınaq ${n + 1} - ${c.name} kateqoriyası üçün qeydiyyatdan keçmək istəyirəm.\n\nAd: ${name}\nÖdəniş üçün kart kodu qeyd edə bilərsizmi zəhmət olmasa.`); } catch (_) {}
+    if (!url) { err.textContent = 'WhatsApp nömrəsi tapılmadı. Zəhmət olmasa bizimlə birbaşa əlaqə saxlayın.'; return; }
+    let w = null; try { w = window.open(url, '_blank', 'noopener'); } catch (_) {}
+    if (w) dlgReg.close(); else { const a = f.querySelector('#imRegLink'); a.href = url; a.hidden = false; err.textContent = 'WhatsApp avtomatik açılmadı – düyməyə basın.'; }
+  });
+  dlgReg.showModal(); setTimeout(() => f.name.focus(), 40);
+}
+
 /* ---------- ətraflı məlumat ---------- */
 function fmtBlock(t) {
   const out = []; let ul = null, para = [];
@@ -251,7 +326,7 @@ function openInfo(it) {
     dlgInfo.addEventListener('click', e => {
       if (e.target === dlgInfo || e.target.closest('[data-close]')) return dlgInfo.close();
       const b = e.target.closest('[data-reg]'); if (!b) return;
-      const x = S.list.find(p => p.id === b.dataset.id); dlgInfo.close(); if (x) openRegister(x, b.dataset.reg === 'exam');
+      const x = S.list.find(p => p.id === b.dataset.id); dlgInfo.close(); if (x) { if (b.dataset.reg === 'exam') openPanel(x.id); else openRegister(x, false); }
     });
     document.body.append(dlgInfo);
   }
@@ -309,6 +384,8 @@ function editorDialog() {
 function blockRow(b) {
   return `<div class="im-blk"><input class="bh" placeholder="Başlıq (məs. Proqram haqqında)" maxlength="120" value="${esc(b.h)}"><textarea class="bt" rows="4" maxlength="4000" placeholder="Mətn. Siyahı üçün sətri • ilə başlayın.">${esc(b.t)}</textarea><button type="button" class="im-rm" data-rm aria-label="Bloku sil">✕</button></div>`;
 }
+const sinaqRow = x => `<div class="im-xr"><input class="xp" maxlength="20" placeholder="Qiymət (məs. 10)" value="${esc(x.price)}" aria-label="Qiymət"><input class="xd" type="date" value="${esc(x.date)}" aria-label="Tarix"><button type="button" class="im-rm2" data-rmx aria-label="Sınağı sil">✕</button></div>`;
+const catRow = c => `<div class="im-cat"><div class="im-cath"><input class="cn" maxlength="24" placeholder="Kateqoriya (məs. BB)" value="${esc(c.name)}" aria-label="Kateqoriya adı"><button type="button" class="im-rm2" data-rmcat aria-label="Kateqoriyanı sil">🗑</button></div><div class="im-xs">${c.items.map(sinaqRow).join('')}</div><button type="button" class="im-t sm" data-addx>＋ Sınaq</button></div>`;
 function openEditor(id) {
   const isNew = !id, it = isNew ? normItem({ id: newId(), title: '', info: [], ex: {} }) : S.list.find(p => p.id === id); if (!it) return;
   const d = editorDialog(); let cover = it.cover, icon = it.icon;
@@ -329,7 +406,9 @@ function openEditor(id) {
         <label class="im-sw lg"><input type="checkbox" name="exon"${it.ex.on ? ' checked' : ''}><i></i><span>Qeydiyyat aktivdir <small>(saytda "Sınaq imtahanına yazıl" düyməsi görünür)</small></span></label>
         <div class="im-two"><label>Sınaq tarixi<input type="date" name="exdate" value="${esc(it.ex.date)}"></label><label>Qeydiyyat bitmə tarixi<input type="date" name="exuntil" value="${esc(it.ex.until)}"></label></div>
         <label>Qeyd / şərtlər<input name="exnote" maxlength="200" value="${esc(it.ex.note)}" placeholder="Məs. İştirak haqqı, yer, vaxt"></label>
-        <small>Bitmə tarixi keçəndə qeydiyyat avtomatik bağlanır.</small></fieldset>
+        <small>Bitmə tarixi keçəndə qeydiyyat avtomatik bağlanır.</small>
+        <div class="im-f"><span>Kateqoriyalar və sınaqlar <small>(məs. BB, BA, AB, AC – hər kateqoriyada sınaqlar avtomatik 1, 2, 3… nömrələnir)</small></span>
+          <div id="imCats">${it.ex.cats.map(catRow).join('')}</div><button type="button" class="im-t" data-addcat>＋ Kateqoriya əlavə et</button></div></fieldset>
       <label class="im-sw"><input type="checkbox" name="hidden"${it.hidden ? ' checked' : ''}><i></i><span>Gizli saxla <small>(yalnız admin görür)</small></span></label>
       <p class="im-err" id="imErr" role="alert"></p>
     </div>
@@ -345,6 +424,10 @@ function openEditor(id) {
     if (t.closest('[data-x]')) { if (d.dataset.dirty !== '1' || confirm('Dəyişikliklər saxlanılmayıb. Bağlansın?')) d.close(); return; }
     const ico = t.closest('[data-ico]'); if (ico) { icon = ico.dataset.ico; d.querySelectorAll('.im-ico').forEach(b => b.classList.toggle('on', b === ico)); dirty(); return; }
     if (t.closest('[data-addblk]')) { d.querySelector('#imBlks').insertAdjacentHTML('beforeend', blockRow({ h: '', t: '' })); dirty(); const l = d.querySelectorAll('.bh'); l[l.length - 1].focus(); return; }
+    if (t.closest('[data-addcat]')) { d.querySelector('#imCats').insertAdjacentHTML('beforeend', catRow({ name: '', items: [{ price: '', date: '' }] })); dirty(); const l = d.querySelectorAll('.cn'); l[l.length - 1].focus(); return; }
+    const ax = t.closest('[data-addx]'); if (ax) { ax.previousElementSibling.insertAdjacentHTML('beforeend', sinaqRow({ price: '', date: '' })); dirty(); return; }
+    const rx = t.closest('[data-rmx]'); if (rx) { rx.closest('.im-xr').remove(); dirty(); return; }
+    const rc = t.closest('[data-rmcat]'); if (rc) { rc.closest('.im-cat').remove(); dirty(); return; }
     const rm = t.closest('[data-rm]'); if (rm) { rm.closest('.im-blk').remove(); dirty(); return; }
     if (t.closest('[data-nocv]')) { cover = ''; setPrev(); dirty(); return; }
     if (t.closest('[data-pick]')) {
@@ -363,7 +446,8 @@ function openEditor(id) {
     const upd = normItem({
       id: it.id, title, sub: fd.get('sub'), tag: fd.get('tag'), icon, cover, hidden: fd.get('hidden') === 'on',
       info: [...d.querySelectorAll('.im-blk')].map(r => ({ h: r.querySelector('.bh').value, t: r.querySelector('.bt').value })),
-      ex: { on: exon, date: exdate, until: exuntil, note: fd.get('exnote') }
+      ex: { on: exon, date: exdate, until: exuntil, note: fd.get('exnote'),
+        cats: [...d.querySelectorAll('.im-cat')].map(r => ({ name: r.querySelector('.cn').value, items: [...r.querySelectorAll('.im-xr')].map(q => ({ price: q.querySelector('.xp').value, date: q.querySelector('.xd').value })) })) }
     });
     const btn = d.querySelector('#imSave'); btn.disabled = true; btn.textContent = 'Saxlanılır…';
     const ok = await mutate(doc => { const i = doc.list.findIndex(p => p.id === upd.id); if (i < 0) doc.list.push(upd); else doc.list[i] = upd; }, isNew ? 'İstiqamət əlavə olundu ✓' : 'Saxlanıldı ✓');
@@ -398,9 +482,12 @@ async function onClick(e) {
     case 'prev': go(-1); break;
     case 'next': go(1); break;
     case 'dot': { const x = visible()[+b.dataset.i]; if (x) setCur(x.id); break; }
-    case 'tab': setCur(id); break;
+    case 'tab': S.dir = id; S.cat = null; renderPanel(); break;
+    case 'cat': S.cat = +b.dataset.i; renderPanel(); { const sc = root.querySelector('.im-scroll'); if (sc) sc.scrollTop = 0; } break;
+    case 'catback': S.cat = null; renderPanel(); break;
+    case 'sreg': if (it) openExamReg(it, +b.dataset.c, +b.dataset.n); break;
     case 'reg': if (it) openRegister(it, false); break;
-    case 'exreg': if (it) openRegister(it, true); break;
+    case 'exreg': if (it) openPanel(it.id); break;
     case 'info': if (it) openInfo(it); break;
     case 'add': openEditor(null); break;
     case 'head': openHead(); break;
@@ -415,7 +502,7 @@ async function onClick(e) {
   }
 }
 document.addEventListener('change', e => {                           // sınaq qeydiyyatını bir kliklə aç/bağla
-  const c = e.target.closest && e.target.closest('input[data-act="extoggle"]'); if (!c || !root || !root.contains(c)) return;
+  const c = e.target.closest && e.target.closest('input[data-act="extoggle"]'); if (!c || !((home && home.contains(c)) || (root && root.contains(c)))) return;
   const id = c.dataset.id, on = c.checked; c.disabled = true;
   mutate(d => { const x = d.list.find(p => p.id === id); if (x) x.ex.on = on; }, on ? 'Sınaq qeydiyyatı aktiv edildi ✓' : 'Sınaq qeydiyyatı bağlandı ✓').then(ok => { if (!ok) render(); });
 });
@@ -433,13 +520,18 @@ addEventListener('scroll', () => { if (S.open) place(); }, { passive: true });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.open && !document.querySelector('dialog[open]')) { if (location.hash === '#imtahan' && history.state && history.state.im) history.back(); else closeView(); } });
 document.addEventListener('visibilitychange', autoplay);
 
+function ensureHomeWhenReady() {
+  const init = () => { ensureHome(); if (!S.loaded) load(); else renderHome(); autoplay(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+}
 /* ---------- mənbələr: sayt məlumatı və admin rejimi ---------- */
 window.addEventListener('rare:site', load);
 window.addEventListener('rare:role', e => {
   const was = S.admin; S.admin = !!(e.detail && e.detail.on); S.sb = (e.detail && e.detail.sb) || S.sb;
-  if (S.admin !== was) { if (!visible().some(x => x.id === S.curId)) S.curId = visible()[0] ? visible()[0].id : null; if (S.open) render(); }
+  if (S.admin !== was) { if (!visible().some(x => x.id === S.curId)) S.curId = visible()[0] ? visible()[0].id : null; render(); }
 });
 if (window.RARE_ADMIN) { S.admin = !!window.RARE_ADMIN.on; S.sb = window.RARE_ADMIN.sb || null; }
+ensureHomeWhenReady();
 if (window.RARE_DOCS) load();
 if (location.hash === '#imtahan') { const go0 = () => openView(false); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go0); else go0(); }
 window.RARE_IMTAHAN = { open: () => openView(true), close: () => closeView() };
