@@ -202,3 +202,21 @@ dialog#imReg{width:min(480px,94vw);border-radius:16px;overflow:hidden}
 
 /* imtahan paneli: bütün istiqamətlər nişanları sətirlərə bölünür */
 .im-view .im-tabs{flex-wrap:wrap;justify-content:center;overflow:visible;scroll-snap-type:none}
+
+
+/* ===== Karusel keçidi: yumşaq və səliqəli ===== */
+.im-home .im-track{transition:transform .75s cubic-bezier(.65,0,.25,1)}
+.im-home .im-slide{opacity:.28;transform:scale(.95) translateZ(0);backface-visibility:hidden;transform-origin:center;transition:opacity .6s ease,transform .75s cubic-bezier(.65,0,.25,1)}
+.im-home .im-slide.is-active{opacity:1;transform:scale(1) translateZ(0)}
+/* yeni kartın məzmunu ardıcıl, yumşaq görünür */
+.im-home .im-body>*{opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .5s cubic-bezier(.22,.75,.2,1)}
+.im-home .im-slide.is-active .im-body>*{opacity:1;transform:none}
+.im-home .im-slide.is-active .im-body>*:nth-child(1){transition-delay:.28s}
+.im-home .im-slide.is-active .im-body>*:nth-child(2){transition-delay:.36s}
+.im-home .im-slide.is-active .im-body>*:nth-child(3){transition-delay:.44s}
+.im-home .im-slide.is-active .im-body>*:nth-child(n+4){transition-delay:.52s}
+.im-home .im-dot{transition:width .6s cubic-bezier(.65,0,.25,1),background .4s}
+@media (prefers-reduced-motion:reduce){
+  .im-home .im-track,.im-home .im-slide,.im-home .im-body>*{transition:none !important}
+  .im-home .im-slide{opacity:1;transform:none}.im-home .im-body>*{opacity:1;transform:none}
+}

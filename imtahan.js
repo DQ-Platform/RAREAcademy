@@ -155,7 +155,7 @@ function slideHtml(it, i, n) {
         <button type="button" class="dg" data-act="del" data-id="${esc(it.id)}" aria-label="Sil">🗑 Sil</button>
       </span></div>` : '';
   const active = it.id === S.curId;
-  return `<article class="im-slide" id="imS-${esc(it.id)}" role="group" aria-roledescription="slayd" aria-label="${i + 1} / ${n}: ${esc(it.title)}"${active ? '' : ' inert aria-hidden="true"'}>
+  return `<article class="im-slide${active ? ' is-active' : ''}" id="imS-${esc(it.id)}" role="group" aria-roledescription="slayd" aria-label="${i + 1} / ${n}: ${esc(it.title)}"${active ? '' : ' inert aria-hidden="true"'}>
     <div class="im-card">${media}<div class="im-body">${meta}<h2>${esc(it.title)}</h2>${it.sub ? `<p>${esc(it.sub)}</p>` : ''}${btns}${adm}</div></div></article>`;
 }
 function sliderHtml(L, n, ci) {
@@ -269,7 +269,7 @@ function setCur(id, instant) {
   if (!tr) return renderHome();
   if (instant || reduce) tr.style.transition = 'none'; else tr.style.transition = '';
   tr.style.transform = `translateX(${-ci * 100}%)`;
-  home.querySelectorAll('.im-slide').forEach((s, i) => { const on = i === ci; s.toggleAttribute('inert', !on); on ? s.removeAttribute('aria-hidden') : s.setAttribute('aria-hidden', 'true'); });
+  home.querySelectorAll('.im-slide').forEach((s, i) => { const on = i === ci; s.classList.toggle('is-active', on); s.toggleAttribute('inert', !on); on ? s.removeAttribute('aria-hidden') : s.setAttribute('aria-hidden', 'true'); });
   home.querySelectorAll('.im-dot').forEach((d, i) => { d.classList.toggle('on', i === ci); i === ci ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'); });
   void L;
 }
