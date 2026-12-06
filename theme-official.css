@@ -117,3 +117,32 @@ dialog{border-radius:10px!important}
 .rc-send{background:#0042AC}
 .rc-head{background:linear-gradient(135deg,#0A1A3A,#0B3A8F)}
 .rc-chip.own{background:#EEF2FA}
+
+
+/* ===== Ana səhifə: taymerli noutbuk ekranında canlı sual-cavab ===== */
+.screen .mq{clear:both;margin-top:12px;transition:opacity .35s ease,transform .35s ease}
+.screen .mq.out{opacity:0;transform:translateY(-6px)}
+.mq-n{display:block;font-size:10px;font-weight:600;letter-spacing:.06em;color:#9fc3ff;margin-bottom:6px}
+.mq-q{margin:0 0 9px;font-size:12.5px;line-height:1.35;font-weight:600;color:#fff;min-height:34px}
+.mq-o{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mq-o li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:#ffffff1c;border:1px solid transparent;font-size:11px;line-height:1.25;color:#e8f0ff;opacity:0;transform:translateY(4px);animation:mqIn .35s ease forwards;transition:background .3s,border-color .3s}
+.mq-o li em{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700;background:#ffffff2e;color:#fff;transition:background .3s,color .3s}
+.mq-o li.sel{background:#ffffff38;border-color:#9fc3ff}
+.mq-o li.ok{background:#1f9d5a55;border-color:#4be08a;color:#fff}
+.mq-o li.ok em{background:#4be08a;color:#06361b}
+.mq-bar{display:block;height:3px;margin-top:10px;border-radius:3px;background:#ffffff1f;overflow:hidden}
+.mq-bar span{display:block;height:100%;width:0;background:#83FD80;border-radius:3px;transition:width .5s ease}
+@keyframes mqIn{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.mq-o li{animation:none;opacity:1;transform:none}}
+
+/* ===== Ana səhifə: 3 üstünlük həmişə bir sətirdə (yan-yana) ===== */
+.stats.strip{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:0 !important}
+.stats.strip li{min-width:0;border-right:1px solid var(--line,#E3ECFA) !important}
+.stats.strip li:last-child{border-right:0 !important}
+@media (max-width:760px){
+  .stats.strip{padding:16px 4px !important}
+  .stats.strip li{grid-template-columns:1fr !important;justify-items:center;text-align:center;row-gap:8px;padding:0 6px !important}
+  .stats.strip svg{width:34px !important;height:34px !important;padding:8px !important;grid-row:auto !important}
+  .stats.strip b{font-size:12.5px !important;line-height:1.25}
+}
+@media (max-width:380px){.stats.strip b{font-size:11.5px !important}.stats.strip li{padding:0 4px !important}}

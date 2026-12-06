@@ -433,7 +433,7 @@ footer{padding-top:64px}
 .annc button{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:#fff;font-size:24px;line-height:1;cursor:pointer}
 .topbar [hidden]{display:none!important}
 .stats.strip{grid-template-columns:repeat(3,1fr)}
-@media(max-width:1100px){.stats.strip{grid-template-columns:repeat(2,1fr)}.stats.strip li:last-child{grid-column:1/-1;border:0}.stats.strip li:nth-child(2){border:0}}
+@media(max-width:1100px){.stats.strip li:last-child{grid-column:auto;border:0}}
 </style>
 <link rel="stylesheet" href="site-extra.css" id="siteExtraCss">
 <link rel="stylesheet" href="chat.css">
@@ -605,7 +605,7 @@ footer{padding-top:64px}
     <ul class="checks"><li><svg><use href="#i-check"/></svg>Hər mövzunun sonunda mövzu sınağı</li><li><svg><use href="#i-check"/></svg>Müntəzəm ümumi sınaqlar</li><li><svg><use href="#i-check"/></svg>İmtahanqabağı intensiv sınaq rejimi</li><li><svg><use href="#i-check"/></svg>Nəticələr və inkişaf qrafiki şəxsi kabinetdə</li><li><svg><use href="#i-check"/></svg>Kursdan kənar namizədlər də sınaqlara qoşula bilər</li></ul>
     <div class="ex-btns"><a class="btn green" href="#" data-link="exam">Sınaqlara keç<svg class="ic-s"><use href="#i-arrow"/></svg></a><button class="btn ghost" type="button" data-open="register">Sınağa qeydiyyat</button></div>
   </div>
-  <div class="laptop" aria-hidden="true"><div class="screen"><small>RARE ACADEMY</small><b id="timer">00:29:45</b><i></i><i></i><i></i></div></div>
+  <div class="laptop" aria-hidden="true"><div class="screen"><small>RARE ACADEMY</small><b id="timer">00:29:45</b><div class="mq" id="mq"><span class="mq-n"></span><p class="mq-q"></p><ul class="mq-o"></ul><span class="mq-bar"><span></span></span></div></div></div>
   <ul class="feat">
     <li><svg><use href="#i-brain"/></svg>Tam yeni suallar</li><li><svg><use href="#i-file"/></svg>Real imtahan formatı</li><li><svg><use href="#i-chart"/></svg>Ətraflı nəticə analizi</li>
   </ul>
@@ -788,6 +788,51 @@ if (tm && !reduce) {
     tm.textContent = '00:' + String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
   }, 1000);
 }
+
+/* Noutbuk ekranı: sınaq sualları ardıcıl dəyişir, düzgün cavab addım-addım seçilir */
+(function () {
+  const mq = document.getElementById('mq'); if (!mq) return;
+  const Q = [
+    { s: 'Məntiq', q: '2, 4, 8, 16, … ardıcıllığının növbəti həddi hansıdır?', o: ['24', '32', '30'], a: 1 },
+    { s: 'İnformatika', q: 'Mövzu (Subject) sahəsi boş qalsa, elektron məktub nə olur?', o: ['Məktub geri qayıdır', 'Məktub ünvana getmir', 'Məktub problemsiz çatır'], a: 2 },
+    { s: 'Konstitusiya', q: 'Şəxsi həyata qanunsuz müdaxilədən müdafiə hüququ kimə aiddir?', o: ['Yalnız vətəndaşlara', 'Hər kəsə', 'Yalnız yetkinlərə'], a: 1 },
+    { s: 'Azərbaycan dili', q: '“Kitab” sözü hansı nitq hissəsidir?', o: ['Fel', 'Sifət', 'İsim'], a: 2 }
+  ];
+  const n = mq.querySelector('.mq-n'), q = mq.querySelector('.mq-q'), o = mq.querySelector('.mq-o'), bar = mq.querySelector('.mq-bar span');
+  const L = 'ABC'; let i = 0, tid;
+  const wait = (fn, ms) => { tid = setTimeout(fn, ms); };
+  function draw(k) {
+    const d = Q[k];
+    n.textContent = (k + 1) + ' / ' + Q.length + ' · ' + d.s;
+    q.textContent = d.q; o.textContent = '';
+    d.o.forEach((t, j) => {
+      const li = document.createElement('li'), e = document.createElement('em'), sp = document.createElement('span');
+      e.textContent = L[j]; sp.textContent = t; li.append(e, sp); li.style.animationDelay = (0.25 + j * 0.18) + 's'; o.appendChild(li);
+    });
+    bar.style.width = ((k + 1) / Q.length * 100) + '%';
+    return d;
+  }
+  function pick(d) { const li = o.children[d.a]; if (li) { li.classList.add('ok'); li.querySelector('em').textContent = '✓'; } }
+  if (reduce) { pick(draw(0)); return; }
+  function step() {
+    mq.classList.remove('out');
+    const d = draw(i);
+    wait(() => {
+      /* seçim əvvəlcə variantlar üzərində gəzir, sonra düzgün cavabda dayanır */
+      const first = (d.a + 1) % d.o.length;
+      o.children[first].classList.add('sel');
+      wait(() => {
+        o.children[first].classList.remove('sel'); o.children[d.a].classList.add('sel');
+        wait(() => {
+          o.children[d.a].classList.remove('sel'); pick(d);
+          wait(() => { mq.classList.add('out'); wait(() => { i = (i + 1) % Q.length; step(); }, 380); }, 2100);
+        }, 650);
+      }, 700);
+    }, 1300);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(tid); else { clearTimeout(tid); step(); } });
+  step();
+})();
 
 /* Menyu */
 const burger = $('.burger'), menu = $('#menu');
