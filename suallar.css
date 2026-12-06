@@ -61,6 +61,6 @@ dialog#qsEdit{width:min(680px,96vw);max-height:94vh;border-radius:16px;overflow:
 @media (max-width:980px){.qs-grid{grid-template-columns:1fr}.qa{position:static;order:-1}}
 @media (prefers-reduced-motion:reduce){.qa-in,.qa-live i{animation:none}}
 
-/* "Nümunə suallar" siyahısı gizlədilib (geri qaytarmaq üçün bu 2 sətri silin) */
-#qsRoot{display:none !important}
-.qs-grid{grid-template-columns:minmax(0,1fr) !important}
+/* Admin paneldən (Sayt tənzimləmələri) "Nümunə suallar" gizlədiləndə: ziyarətçilər görmür, admin redaktə üçün görür */
+html.qs-off:not(.qs-admin) #qsRoot{display:none !important}
+html.qs-off:not(.qs-admin) .qs-grid{grid-template-columns:minmax(0,1fr)}

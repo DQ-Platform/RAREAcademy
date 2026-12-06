@@ -24,6 +24,7 @@ export function start(sb) {
     const c = settings.siteSet || {};
     $('#ss_ctaTitle').value = c.ctaTitle || ''; $('#ss_ctaText').value = c.ctaText || ''; $('#ss_slogan').value = c.slogan || '';
     $('#ss_address').value = c.address || ''; $('#ss_copyright').value = c.copyright || '';
+    $('#ss_showQuestions').checked = c.showQuestions !== false;
     quick = (Array.isArray(c.quick) ? c.quick : DEF.quick).map(x => ({ ...x }));
     legal = (Array.isArray(c.legal) ? c.legal : DEF.legal).map(x => ({ ...x }));
     socials = Array.isArray(c.socials) ? c.socials.map(x => ({ ...x })) : [['telegram', settings.telegramUrl], ['youtube', settings.youtubeUrl], ['instagram', settings.instagramUrl]].filter(x => x[1]).map(([type, url]) => ({ type, url, active: true }));
@@ -73,7 +74,7 @@ export function start(sb) {
     const cs = sc.map(x => ({ type: x.type in SOCIAL_TYPES ? x.type : 'other', url: x.url.trim(), active: x.active !== false }));
     const first = t => (cs.find(x => x.type === t && x.active) || {}).url || '';
     const siteSet = { ctaTitle: $('#ss_ctaTitle').value.trim(), ctaText: $('#ss_ctaText').value.trim(), slogan: $('#ss_slogan').value.trim(), address: $('#ss_address').value.trim(),
-      copyright: $('#ss_copyright').value.trim(), quick: clean(q), legal: clean(lg), socials: cs };
+      copyright: $('#ss_copyright').value.trim(), quick: clean(q), legal: clean(lg), socials: cs, showQuestions: $('#ss_showQuestions').checked };
     /* yuxarı zolaqdakı üç ikon köhnə sahələrdən oxunur – eyni qalsın deyə sinxronlaşdırılır */
     const merged = { ...settings, siteSet, telegramUrl: first('telegram'), youtubeUrl: first('youtube'), instagramUrl: first('instagram') };
     $('#ss_save').disabled = true; await write(merged, 'Sayt tənzimləmələri saxlanıldı ✓ Sayt yenilənəndə görünəcək.'); $('#ss_save').disabled = false;

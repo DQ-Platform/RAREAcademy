@@ -142,6 +142,6 @@ function init() {
   if (!S.loaded) load();
 }
 window.addEventListener('rare:site', load);
-window.addEventListener('rare:role', e => { S.admin = !!(e.detail && e.detail.on); S.sb = (e.detail && e.detail.sb) || S.sb; render(); });
-if (window.RARE_ADMIN) { S.admin = !!window.RARE_ADMIN.on; S.sb = window.RARE_ADMIN.sb || null; }
+window.addEventListener('rare:role', e => { S.admin = !!(e.detail && e.detail.on); document.documentElement.classList.toggle('qs-admin', S.admin); S.sb = (e.detail && e.detail.sb) || S.sb; render(); });
+if (window.RARE_ADMIN) { S.admin = !!window.RARE_ADMIN.on; document.documentElement.classList.toggle('qs-admin', S.admin); S.sb = window.RARE_ADMIN.sb || null; }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -18,6 +18,8 @@ const text = (el, v) => { if (el && typeof v === 'string' && v.trim()) el.textCo
 
 export function applySiteSet(st) {
   const c = st && st.siteSet; if (!c || typeof c !== 'object') return;
+  /* "Nümunə suallar" bölməsi: admin paneldən gizlədilə bilər */
+  document.documentElement.classList.toggle('qs-off', c.showQuestions === false);
   /* "Sualınız var?" zolağı */
   const cb = document.querySelector('.cband > div:first-child');
   if (cb) { text(cb.querySelector('h3'), c.ctaTitle); text(cb.querySelector('p'), c.ctaText); }
