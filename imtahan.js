@@ -245,6 +245,7 @@ function renderPanel() {
   const bar = S.admin ? `<div class="im-tools" role="toolbar" aria-label="Admin alətləri">
       <span class="im-mode">${ic('shield')}Admin rejimi</span>
       <button type="button" class="im-t pri" data-act="add">＋ İstiqamət əlavə et</button>
+      <button type="button" class="im-t" data-act="dirs">✎ İstiqaməti redaktə et</button>
       <button type="button" class="im-t" data-act="head">✎ Başlığı dəyiş</button></div>` : '';
   const keep = root.querySelector('.im-scroll'), st = keep ? keep.scrollTop : 0;
   root.innerHTML = `<div class="im-scroll"><header class="im-hero"><div class="im-wrap">
@@ -506,6 +507,69 @@ function openEditor(id) {
   });
   d.showModal(); setTimeout(() => { const t = f.title; if (t) t.focus(); }, 40);
 }
+/* ---------- admin: istiqamətlərin siyahı ilə idarəsi (ad dəyiş / əlavə et / gizlət / sil / sırala) ---------- */
+function openDirs() {
+  const d = editorDialog(); d.dataset.dirty = '0';
+  const rows = panelList().map(x => ({ id: x.id, title: x.title, hidden: !!x.hidden, del: false, isNew: false, cur: x.id === S.dir }));
+  const rowHtml = (r, i) => `<div class="im-mg${r.del ? ' del' : ''}${r.hidden ? ' hid' : ''}${r.cur ? ' cur' : ''}" data-i="${i}">
+      <input class="mt" maxlength="90" value="${esc(r.title)}" aria-label="İstiqamətin adı" placeholder="İstiqamətin adı"${r.del ? ' disabled' : ''}>
+      <span class="mb"><button type="button" class="im-ib" data-mv="-1" title="Yuxarı" aria-label="Yuxarı"${i === 0 ? ' disabled' : ''}>↑</button>
+      <button type="button" class="im-ib" data-mv="1" title="Aşağı" aria-label="Aşağı"${i === rows.length - 1 ? ' disabled' : ''}>↓</button>
+      <button type="button" class="im-ib" data-hd title="${r.hidden ? 'Göstər' : 'Gizlət'}" aria-label="${r.hidden ? 'Göstər' : 'Gizlət'}">${r.hidden ? '🙈' : '👁'}</button>
+      <button type="button" class="im-ib dg" data-dl title="${r.del ? 'Geri qaytar' : 'Sil'}" aria-label="${r.del ? 'Geri qaytar' : 'Sil'}">${r.del ? '↩' : '🗑'}</button></span>
+      ${r.hidden && !r.del ? '<small>Gizlidir – yalnız admin görür</small>' : ''}${r.del ? '<small>Saxlayanda silinəcək</small>' : ''}${r.isNew && !r.del ? '<small>Yeni – saxlayanda əlavə olunacaq</small>' : ''}</div>`;
+  const draw = () => {
+    d.querySelector('#imMg').innerHTML = rows.length ? rows.map(rowHtml).join('') : '<p class="im-mgE">İstiqamət yoxdur. Aşağıdan əlavə edin.</p>';
+  };
+  d.innerHTML = `<form class="im-ed" novalidate>
+    <header><h3 id="imEdT">İstiqaməti redaktə et</h3><button type="button" class="im-x" data-x aria-label="Bağla">✕</button></header>
+    <div class="im-edb"><p class="im-mgH">Adı birbaşa dəyişin, 👁 ilə gizlədin, 🗑 ilə silin, ↑↓ ilə sıralayın. Dəyişikliklər <b>Saxla</b> düyməsi ilə tətbiq olunur.</p>
+      <div id="imMg" class="im-mgl"></div>
+      <div class="im-mga"><input id="imMgN" maxlength="90" placeholder="Yeni istiqamətin adı (məs. Dövlət qulluğu)" aria-label="Yeni istiqamət"><button type="button" class="im-t pri" data-mgadd>＋ Əlavə et</button></div>
+      <p class="im-err" id="imErr" role="alert"></p></div>
+    <footer><button type="button" class="im-t" data-x>Ləğv et</button><button type="submit" class="im-t pri" id="imSave">Saxla</button></footer></form>`;
+  draw();
+  const f = d.querySelector('form'), dirty = () => { d.dataset.dirty = '1'; }, err = d.querySelector('#imErr');
+  const addNew = () => {
+    const inp = d.querySelector('#imMgN'), t = str(inp.value, 90);
+    if (t.length < 2) { err.textContent = 'Yeni istiqamətin adını yazın.'; inp.focus(); return; }
+    if (rows.some(r => !r.del && r.title.trim().toLowerCase() === t.toLowerCase())) { err.textContent = 'Bu adda istiqamət artıq var.'; return; }
+    err.textContent = ''; rows.push({ id: newId(), title: t, hidden: false, del: false, isNew: true, cur: false }); inp.value = ''; dirty(); draw();
+    const l = d.querySelector('#imMg'); l.scrollTop = l.scrollHeight;
+  };
+  f.addEventListener('input', e => { const r = e.target.closest('.im-mg'); if (r && e.target.classList.contains('mt')) { rows[+r.dataset.i].title = e.target.value; dirty(); } });
+  f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'imMgN') { e.preventDefault(); addNew(); } });
+  f.addEventListener('click', e => {
+    const t = e.target;
+    if (t.closest('[data-x]')) { if (d.dataset.dirty !== '1' || confirm('Dəyişikliklər saxlanılmayıb. Bağlansın?')) d.close(); return; }
+    if (t.closest('[data-mgadd]')) { addNew(); return; }
+    const row = t.closest('.im-mg'); if (!row) return; const i = +row.dataset.i, r = rows[i];
+    const mv = t.closest('[data-mv]');
+    if (mv) { const j = i + +mv.dataset.mv; if (j >= 0 && j < rows.length) { [rows[i], rows[j]] = [rows[j], rows[i]]; dirty(); draw(); } return; }
+    if (t.closest('[data-hd]')) { r.hidden = !r.hidden; dirty(); draw(); return; }
+    if (t.closest('[data-dl]')) { if (r.isNew) rows.splice(i, 1); else r.del = !r.del; dirty(); draw(); }
+  });
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); err.textContent = '';
+    const live = rows.filter(r => !r.del);
+    if (live.some(r => str(r.title, 90).length < 2)) { err.textContent = 'Hər istiqamətin adı ən azı 2 simvol olmalıdır.'; return; }
+    const delN = rows.filter(r => r.del && !r.isNew).length;
+    if (delN && !confirm(delN + ' istiqamət silinəcək. Bu əməliyyat geri qaytarılmır. Davam edilsin?')) return;
+    const btn = d.querySelector('#imSave'); btn.disabled = true; btn.textContent = 'Saxlanılır…';
+    const ok = await mutate(doc => {
+      const delIds = new Set(rows.filter(r => r.del && !r.isNew).map(r => r.id));
+      doc.list = doc.list.filter(p => !delIds.has(p.id));
+      const keep = live.filter(r => !r.isNew), byId = new Map(doc.list.map(p => [p.id, p]));
+      keep.forEach(r => { const p = byId.get(r.id); if (p) { p.title = str(r.title, 90); p.hidden = r.hidden; } });
+      const slots = []; doc.list.forEach((p, i) => { if (keep.some(r => r.id === p.id)) slots.push(i); });
+      keep.forEach((r, k) => { const p = byId.get(r.id); if (p && slots[k] != null) doc.list[slots[k]] = p; });
+      live.filter(r => r.isNew).forEach(r => doc.list.push(normItem({ id: r.id, title: r.title, hidden: r.hidden, home: false, exam: true, info: [], ex: {} })));
+    }, 'İstiqamətlər saxlanıldı ✓');
+    btn.disabled = false; btn.textContent = 'Saxla';
+    if (ok) { d.dataset.dirty = '0'; d.close(); render(); }
+  });
+  d.showModal();
+}
 function openHead() {
   const d = editorDialog(); d.dataset.dirty = '0';
   d.innerHTML = `<form class="im-ed sm" novalidate><header><h3 id="imEdT">Səhifə başlığı</h3><button type="button" class="im-x" data-x aria-label="Bağla">✕</button></header>
@@ -541,6 +605,7 @@ async function onClick(e) {
     case 'info': if (it) openInfo(it); break;
     case 'add': openEditor(null); break;
     case 'head': openHead(); break;
+    case 'dirs': openDirs(); break;
     case 'edit': if (it) openEditor(id); break;
     case 'cover': if (it) pickCover(id); break;
     case 'hide': if (it) await mutate(d => { const x = d.list.find(p => p.id === id); if (x) x.hidden = !x.hidden; }, it.hidden ? 'İstiqamət göstərilir ✓' : 'İstiqamət gizlədildi ✓'); break;

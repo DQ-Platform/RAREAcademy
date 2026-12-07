@@ -220,3 +220,17 @@ dialog#imReg{width:min(480px,94vw);border-radius:16px;overflow:hidden}
   .im-home .im-track,.im-home .im-slide,.im-home .im-body>*{transition:none !important}
   .im-home .im-slide{opacity:1;transform:none}.im-home .im-body>*{opacity:1;transform:none}
 }
+
+/* istiqamət idarəsi (openDirs) */
+.im-mgH{font-size:13.5px;color:#4a5b82;line-height:1.5}
+.im-mgl{display:grid;gap:8px;max-height:46vh;overflow-y:auto;padding:2px}
+.im-mg{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px;border:1.5px solid #dbe5f6;border-radius:12px;background:#fff}
+.im-mg.cur{border-color:#0042AC}.im-mg.hid{background:#f4f6fb}.im-mg.del{background:#fdecea;border-color:#f0c4c0}
+.im-mg.del .mt{text-decoration:line-through;opacity:.6}
+.im-mg small{grid-column:1/-1;font-size:12px;color:#6a7aa0}.im-mg.del small{color:#b3261e}
+.im-mg .mb{display:flex;gap:6px}
+.im-ib{width:36px;height:36px;border-radius:9px;border:1.5px solid #c9d8f3;background:#fff;color:#0A1A3A;font-size:15px;cursor:pointer;line-height:1}
+.im-ib:hover{border-color:#0042AC}.im-ib.dg{background:#fdecea;border-color:#f0c4c0;color:#b3261e}.im-ib[disabled]{opacity:.35;cursor:default}
+.im-mga{display:grid;grid-template-columns:1fr auto;gap:8px}
+.im-mgE{padding:14px;text-align:center;color:#6a7aa0}
+@media (max-width:520px){.im-mg{grid-template-columns:1fr}.im-mg .mb{justify-content:flex-end}.im-mga{grid-template-columns:1fr}}
