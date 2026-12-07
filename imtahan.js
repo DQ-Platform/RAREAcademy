@@ -96,7 +96,11 @@ async function mutate(fn, okMsg) {
     apply(cur); render(); say(okMsg || 'Saxlanıldı ✓'); return true;
   } catch (e) {
     console.error('[RARE imtahan]', e);
-    say('Saxlamaq alınmadı (' + (e.code || e.message || 'xəta') + '). supabase-exam.sql işə salınıb?'); return false;
+    const msg = String((e && (e.message || e.details)) || ''), code = String((e && e.code) || '');
+    if (code === '42501' || /row-level security|permission denied|jwt|not authorized/i.test(msg)) say('Saxlamaq üçün icazə yoxdur. Supabase SQL Editor-də supabase-exam.sql faylını işə salın və admin hesabı ilə yenidən daxil olun.');
+    else if (code === '42P01' || /does not exist|schema cache|relation/i.test(msg)) say('"site" cədvəli tapılmadı. Supabase SQL Editor-də supabase-exam.sql faylını işə salın.');
+    else if (/fetch|network|failed to|402|quota|restricted/i.test(msg + code)) say('Baza ilə əlaqə alınmadı (' + (code || msg.slice(0, 60)) + '). İnterneti və Supabase limitini yoxlayın.');
+    else say('Saxlamaq alınmadı: ' + (msg.slice(0, 90) || code || 'naməlum xəta')); return false;
   }
 }
 
